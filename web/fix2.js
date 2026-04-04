@@ -1,0 +1,1 @@
+const fs = require('fs'); let c = fs.readFileSync('src/app/dashboard/posts/page.tsx', 'utf8'); c = c.replace(/className="h-11.*?bg-transparent"/g, ''); fs.writeFileSync('src/app/dashboard/posts/page.tsx', c);

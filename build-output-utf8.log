@@ -1,0 +1,104 @@
+﻿
+[2m> [22m[2mnx run[22m @org/web:build
+
+[2m> [22mnext build
+
+node.exe : [baseline-browser-mapping] The data in 
+this module is over two months old.  To ensure 
+accurate Baseline data, please update: `npm i 
+baseline-browser-mapping@latest -D`
+At C:\Program Files\nodejs\npx.ps1:29 char:3
++   & $NODE_EXE $NPX_CLI_JS $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([basel 
+   ine-brows...ping@latest -D`:String) [], RemoteE  
+  xception
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   [1m[38;2;173;127;168mΓû▓ Next.js 16.0.11[39m[22m (Turbopack)
+
+ [37m[1m [22m[39m Creating an optimized production build ...
+[baseline-browser-mapping] The data in this module 
+is over two months old.  To ensure accurate 
+Baseline data, please update: `npm i 
+baseline-browser-mapping@latest -D`
+
+> Build error occurred
+Error: Turbopack build failed with 1 errors:
+./web/src/components/ProtectedRoute.tsx:5:1
+[1m[31mModule not found[39m[22m: Can't resolve 
+[32m'../../context/AuthContext'[39m
+[0m [90m 3 |[39m [36mimport[39m { useEffect } 
+[36mfrom[39m [32m'react'[39m[33m;[39m
+ [90m 4 |[39m [36mimport[39m { useRouter } 
+[36mfrom[39m 
+[32m'next/navigation'[39m[33m;[39m
+[31m[1m>[22m[39m[90m 5 |[39m [36mimport[39m 
+{ useAuth } [36mfrom[39m 
+[32m'../../context/AuthContext'[39m[33m;[39m
+ [90m   |[39m [31m[1m^[22m[39m[31m[1m^[22m
+[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1
+m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m
+[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[
+22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31
+m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m
+[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1
+m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m
+[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[
+22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31
+m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m
+[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1
+m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m
+[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[
+22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31
+m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m
+[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1
+m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m
+[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[
+22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31
+m[1m^[22m[39m
+ [90m 6 |[39m
+ [90m 7 |[39m [36minterface[39m 
+[33mProtectedRouteProps[39m {
+ [90m 8 |[39m   children[33m:[39m [33mReact[39
+m[33m.[39m[33mReactNode[39m[33m;[39m[0m
+
+
+
+Import traces:
+  Client Component Browser:
+    ./web/src/components/ProtectedRoute.tsx [Client 
+Component Browser]
+    ./web/src/app/dashboard/page.tsx [Client 
+Component Browser]
+    ./web/src/app/dashboard/page.tsx [Server 
+Component]
+
+  Client Component SSR:
+    ./web/src/components/ProtectedRoute.tsx [Client 
+Component SSR]
+    ./web/src/app/dashboard/page.tsx [Client 
+Component SSR]
+    ./web/src/app/dashboard/page.tsx [Server 
+Component]
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+    at <unknown> 
+(./web/src/components/ProtectedRoute.tsx:5:1)
+    at <unknown> 
+(https://nextjs.org/docs/messages/module-not-found)
+
+[2m[31m[39m[22m
+
+[7m[1m[31m NX [39m[22m[27m  [31mRunning target [1mbuild[22m for project @org/web failed[39m
+
+[2mFailed tasks:[22m
+
+[2m-[22m @org/web:build
+
+[2mHint: run the command with[22m --verbose [2mfor more details.[22m
+
+Warning: command "next build" exited with non-zero 
+status code

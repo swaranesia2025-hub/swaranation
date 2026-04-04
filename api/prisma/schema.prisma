@@ -1,0 +1,182 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  SUPERADMIN
+  AUTHOR
+  USER
+}
+
+enum OAuthProvider {
+  GOOGLE
+}
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model User {
+  id                    String   @id @default(uuid())
+  email                 String   @unique
+  username              String   @unique
+  password              String
+  role                  Role     @default(USER)
+  refreshToken          String?
+  refreshTokenExpiresAt DateTime?
+  isBanned              Boolean  @default(false)
+  bannedAt              DateTime?
+  bannedReason          String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  profile      Profile?
+  oauthAccounts OAuthAccount[]
+  posts        Post[]    @relation("PostAuthor")
+  comments     Comment[] @relation("CommentAuthor")
+  likes        Like[]
+  bookmarks    Bookmark[]
+
+  @@index([email])
+  @@index([username])
+  @@map("users")
+}
+
+model OAuthAccount {
+  id                String        @id @default(uuid())
+  userId            String
+  provider          OAuthProvider
+  providerAccountId String
+  email             String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@unique([provider, email])
+  @@index([userId])
+  @@map("oauth_accounts")
+}
+
+model Profile {
+  id              String   @id @default(uuid())
+  userId          String   @unique
+  bio             String?  @db.VarChar(160)
+  avatarUrl       String?
+  favoriteTopic   String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  postCategories PostCategory[]
+
+  @@index([slug])
+  @@map("categories")
+}
+
+model Post {
+  id           String     @id @default(uuid())
+  title        String
+  slug         String     @unique
+  content      String     @db.Text
+  thumbnailUrl String?
+  tags         String[]   @default([])
+  views        Int        @default(0)
+  isFeatured   Boolean    @default(false)
+  status       PostStatus @default(DRAFT)
+  publishedAt  DateTime?
+  authorId     String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  author         User           @relation("PostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  comments       Comment[]
+  postCategories PostCategory[]
+  likes          Like[]
+  bookmarks      Bookmark[]
+
+  @@index([slug])
+  @@index([views(sort: Desc)])
+  @@index([publishedAt(sort: Desc)])
+  @@index([status, publishedAt(sort: Desc)])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@map("posts")
+}
+
+model PostCategory {
+  postId     String
+  categoryId String
+  createdAt  DateTime @default(now())
+
+  post     Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([postId, categoryId])
+  @@index([categoryId])
+  @@map("post_categories")
+}
+
+model Comment {
+  id         String   @id @default(uuid())
+  content    String   @db.Text
+  postId     String
+  authorId   String
+  parentId   String?
+  isApproved Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  post    Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author  User      @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  parent  Comment?  @relation("CommentReplies", fields: [parentId], references: [id])
+  replies Comment[] @relation("CommentReplies")
+
+  @@index([postId, createdAt(sort: Desc)])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@index([parentId])
+  @@map("comments")
+}
+
+model Like {
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  @@index([postId])
+  @@map("likes")
+}
+
+model Bookmark {
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  @@index([postId])
+  @@map("bookmarks")
+}
