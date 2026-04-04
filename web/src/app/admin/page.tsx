@@ -379,6 +379,10 @@ export default function AdminDashboardPage() {
           <h2 className="font-bold">Kelola Post</h2>
           <p className="text-sm text-neutral-500 mt-2">Buat, edit, publish, dan hapus artikel.</p>
         </Link>
+        <Link href="/admin/events" className="rounded-xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900/40 p-5 hover:border-[#22c1d6]/60 transition-colors">
+          <h2 className="font-bold">Kelola Event</h2>
+          <p className="text-sm text-neutral-500 mt-2">Atur landing event, gallery album, dan artikel terkait.</p>
+        </Link>
         <Link href="/admin/categories" className="rounded-xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900/40 p-5 hover:border-[#22c1d6]/60 transition-colors">
           <h2 className="font-bold">Kelola Kategori</h2>
           <p className="text-sm text-neutral-500 mt-2">Atur kategori untuk klasifikasi artikel.</p>

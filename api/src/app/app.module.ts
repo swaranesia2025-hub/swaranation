@@ -22,6 +22,7 @@ import { InteractionModule } from '../interaction/interaction.module';
 import { AuthorModule } from '../author/author.module';
 import { AdsModule } from '../ads/ads.module';
 import { NewsletterModule } from '../newsletter/newsletter.module';
+import { EventModule } from '../event/event.module';
 
 function validateEnv(config: Record<string, unknown>) {
   const required = [
@@ -85,6 +86,7 @@ function validateEnv(config: Record<string, unknown>) {
     AuthorModule,
     AdsModule,
     NewsletterModule,
+    EventModule,
     ScheduleModule.forRoot(),
     ThrottlerModule.forRoot([{
       ttl: 60000,

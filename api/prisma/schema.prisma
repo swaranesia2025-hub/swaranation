@@ -128,6 +128,7 @@ model Post {
   likes          Like[]
   bookmarks      Bookmark[]
   articleViews   ArticleView[]
+  eventArticles  EventArticle[]
 
   @@index([slug])
   @@index([views(sort: Desc)])
@@ -135,6 +136,53 @@ model Post {
   @@index([status, publishedAt(sort: Desc)])
   @@index([authorId, createdAt(sort: Desc)])
   @@map("posts")
+}
+
+model Event {
+  id          String   @id @default(uuid())
+  title       String   @db.VarChar(180)
+  slug        String   @unique @db.VarChar(220)
+  description String   @db.Text
+  coverImage  String
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  images       EventImage[]
+  eventArticles EventArticle[]
+
+  @@index([slug])
+  @@index([isPublished, createdAt(sort: Desc)])
+  @@map("events")
+}
+
+model EventImage {
+  id        String   @id @default(uuid())
+  eventId   String
+  imageUrl  String
+  caption   String?  @db.VarChar(160)
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, order, createdAt(sort: Desc)])
+  @@map("event_images")
+}
+
+model EventArticle {
+  id        String   @id @default(uuid())
+  eventId   String
+  articleId String
+  createdAt DateTime @default(now())
+
+  event   Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  article Post  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, articleId])
+  @@index([articleId])
+  @@index([eventId, createdAt(sort: Desc)])
+  @@map("event_articles")
 }
 
 model ArticleView {

@@ -14,6 +14,7 @@ const NAV_ITEMS = [
   { label: 'Ads Management', href: '/admin/ads' },
   { label: 'Newsletter', href: '/admin/newsletter' },
   { label: 'Posts', href: '/admin/posts' },
+  { label: 'Events', href: '/admin/events' },
   { label: 'Categories', href: '/admin/categories' },
   { label: 'Users', href: '/admin/users' },
   { label: 'Role & Hak Akses', href: '/admin/hak-akses' },

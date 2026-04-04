@@ -203,6 +203,65 @@ export type ApiArticleCardListResponse = {
   };
 };
 
+export type ApiEventImage = {
+  id: string;
+  eventId: string;
+  imageUrl: string;
+  caption: string | null;
+  order: number;
+  createdAt: string;
+};
+
+export type ApiEventRelatedArticle = {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  thumbnailUrl: string | null;
+  status: 'DRAFT' | 'PUBLISHED';
+  publishedAt: string | null;
+  createdAt: string;
+  category: ApiCategory | null;
+  author: ApiAuthor;
+};
+
+export type ApiEventArticleRelation = {
+  id: string;
+  eventId: string;
+  articleId: string;
+  createdAt: string;
+  article: ApiEventRelatedArticle;
+};
+
+export type ApiEventSummary = {
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  shortDescription: string;
+  coverImage: string;
+  isPublished: boolean;
+  createdAt: string;
+  updatedAt: string;
+  articleCount: number;
+  imageCount: number;
+};
+
+export type ApiEventDetail = ApiEventSummary & {
+  images: ApiEventImage[];
+  articles: ApiEventArticleRelation[];
+};
+
+export type ApiEventListResponse = {
+  data: ApiEventSummary[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+};
+
 export type ArticleSort = 'latest' | 'trending' | 'oldest';
 
 export type ArticleQueryParams = {

@@ -50,9 +50,9 @@ export function getRoleNavigationItems({
     },
     {
       id: 'event',
-      href: '/event',
+      href: '/events',
       label: 'Event',
-      isActive: pathMatches(pathname, '/event'),
+      isActive: pathMatches(pathname, '/events') || pathMatches(pathname, '/event'),
     },
   ];
 

@@ -7,6 +7,9 @@ import type {
   ApiAdPlacement,
   ApiArticleCardListResponse,
   ApiCategory,
+  ApiEventDetail,
+  ApiEventListResponse,
+  ApiEventSummary,
   ApiNewsletterArticleOption,
   ApiNewsletterStats,
   ApiNewsletterSubscriberListResponse,
@@ -243,6 +246,41 @@ export interface NewsletterSendPayload {
   scheduleAt?: string;
 }
 
+export interface EventQueryParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: 'published' | 'draft';
+}
+
+export interface CreateEventPayload {
+  title: string;
+  slug?: string;
+  description: string;
+  coverImage: string;
+  isPublished?: boolean;
+}
+
+export interface UpdateEventPayload {
+  title?: string;
+  slug?: string;
+  description?: string;
+  coverImage?: string;
+  isPublished?: boolean;
+}
+
+export interface AddEventImagesPayload {
+  images: Array<{
+    imageUrl: string;
+    caption?: string;
+    order?: number;
+  }>;
+}
+
+export interface AddEventArticlePayload {
+  articleId: string;
+}
+
 // In-memory access token store — tidak pernah disimpan ke localStorage
 let accessToken: string | null = null;
 
@@ -401,6 +439,35 @@ export const usersApi = {
   /** PUT /users/profile — author only */
   updateMyAuthorProfile: (payload: UpdateAuthorProfilePayload) =>
     api.put<User>('/users/profile', payload),
+};
+
+export const eventsApi = {
+  getAll: (params?: EventQueryParams) =>
+    api.get<ApiEventListResponse>('/events', { params }),
+
+  getBySlug: (slug: string) =>
+    api.get<ApiEventDetail>(`/events/${encodeURIComponent(slug)}`),
+
+  create: (payload: CreateEventPayload) =>
+    api.post<ApiEventSummary>('/events', payload),
+
+  update: (id: string, payload: UpdateEventPayload) =>
+    api.put<ApiEventSummary>(`/events/${id}`, payload),
+
+  remove: (id: string) =>
+    api.delete<{ message: string }>(`/events/${id}`),
+
+  addImages: (eventId: string, payload: AddEventImagesPayload) =>
+    api.post(`/events/${eventId}/images`, payload),
+
+  removeImage: (imageId: string) =>
+    api.delete<{ message: string }>(`/events/images/${imageId}`),
+
+  addArticle: (eventId: string, payload: AddEventArticlePayload) =>
+    api.post(`/events/${eventId}/articles`, payload),
+
+  removeArticle: (relationId: string) =>
+    api.delete<{ message: string }>(`/events/articles/${relationId}`),
 };
 
 export const interactionApi = {
@@ -613,6 +680,27 @@ export async function getPublicAdByPlacement(
   placement: ApiAdPlacement,
 ): Promise<ApiAd | null> {
   return fetchFromApi<ApiAd | null>(`/ads/public?placement=${placement}`, 120);
+}
+
+export async function getPublicEvents(params?: EventQueryParams): Promise<ApiEventListResponse> {
+  const query = new URLSearchParams();
+
+  query.set('page', String(params?.page ?? 1));
+  query.set('limit', String(params?.limit ?? 12));
+
+  if (params?.search?.trim()) {
+    query.set('search', params.search.trim());
+  }
+
+  if (params?.status) {
+    query.set('status', params.status);
+  }
+
+  return fetchFromApi<ApiEventListResponse>(`/events?${query.toString()}`);
+}
+
+export async function getPublicEventBySlug(slug: string): Promise<ApiEventDetail> {
+  return fetchFromApi<ApiEventDetail>(`/events/${encodeURIComponent(slug)}`);
 }
 
 export async function getExploreArticles(

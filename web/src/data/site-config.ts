@@ -3,6 +3,7 @@ import { FooterLinkGroup, NavItem } from '@/types/blog';
 export const navigationItems: NavItem[] = [
   { label: 'Beranda', href: '/' },
   { label: 'Artikel', href: '/articles' },
+  { label: 'Event', href: '/events' },
   { label: 'Kategori', href: '/categories' },
   { label: 'Tentang', href: '/about' },
 ];
@@ -13,6 +14,7 @@ export const footerLinkGroups: FooterLinkGroup[] = [
     links: [
       { label: 'Beranda', href: '/' },
       { label: 'Artikel', href: '/articles' },
+      { label: 'Event', href: '/events' },
       { label: 'Kategori', href: '/categories' },
       { label: 'Tentang', href: '/about' },
     ],
