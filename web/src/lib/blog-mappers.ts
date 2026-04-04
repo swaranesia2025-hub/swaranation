@@ -101,6 +101,7 @@ export function formatRelativeDate(dateValue: string | null) {
 
 export function mapPostPreview(post: ApiPost): PostPreview {
   const category = post.category ?? post.categories[0];
+  const authorName = post.author.fullName?.trim() || 'Penulis';
 
   return {
     id: post.id,
@@ -108,7 +109,7 @@ export function mapPostPreview(post: ApiPost): PostPreview {
     href: `/posts/${post.slug}`,
     excerpt: extractTextFromContent(post.excerpt ?? ''),
     category: category?.name ?? 'Tanpa Kategori',
-    author: post.author.username,
+    author: authorName,
     publishedAt: formatPublishedDate(post.publishedAt ?? post.createdAt),
     readTime: formatRelativeDate(post.publishedAt ?? post.createdAt),
     thumbnail:

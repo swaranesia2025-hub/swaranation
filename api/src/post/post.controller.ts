@@ -82,7 +82,7 @@ export class PostController {
   }
 
   @UseGuards(RolesGuard)
-  @Roles(...POST_EDITOR_ROLES)
+  @Roles(Role.SUPERADMIN)
   @Delete(':id')
   remove(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
     return this.postService.remove(id, {

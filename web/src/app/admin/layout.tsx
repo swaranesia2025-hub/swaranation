@@ -10,6 +10,9 @@ import { useAuthStore } from '@/store/useAuthStore';
 const NAV_ITEMS = [
   { label: 'Dashboard', href: '/admin' },
   { label: 'Author Analytics', href: '/admin/authors' },
+  { label: 'Tag Analytics', href: '/admin/tags' },
+  { label: 'Ads Management', href: '/admin/ads' },
+  { label: 'Newsletter', href: '/admin/newsletter' },
   { label: 'Posts', href: '/admin/posts' },
   { label: 'Categories', href: '/admin/categories' },
   { label: 'Users', href: '/admin/users' },

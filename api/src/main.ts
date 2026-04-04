@@ -43,12 +43,17 @@ async function bootstrap() {
       .map((origin) => origin.trim())
       .filter(Boolean) ?? [];
 
+  const defaultDevOrigins = [
+    'http://localhost:3002',
+    'http://127.0.0.1:3002',
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+  ];
+
   const allowlist =
-    corsOrigins.length > 0
+    process.env.NODE_ENV === 'production'
       ? corsOrigins
-      : process.env.NODE_ENV === 'production'
-        ? []
-        : ['http://localhost:3002'];
+      : [...new Set([...defaultDevOrigins, ...corsOrigins])];
 
   // CORS untuk frontend
   app.enableCors({

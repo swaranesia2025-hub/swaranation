@@ -5,10 +5,11 @@
   "scripts": {
     "prisma:generate": "node ../node_modules/prisma/build/index.js generate --schema prisma/schema.prisma",
     "prisma:migrate:dev": "node ../node_modules/prisma/build/index.js migrate dev --schema prisma/schema.prisma",
-    "prisma:seed": "node -r ts-node/register prisma/seed-blog.ts"
+    "prisma:seed": "node -r ts-node/register prisma/seed.ts",
+    "prisma:seed:legacy": "node -r ts-node/register prisma/seed-blog.ts"
   },
   "prisma": {
-    "seed": "node -r ts-node/register prisma/seed-blog.ts"
+    "seed": "node -r ts-node/register prisma/seed.ts"
   },
   "nx": {
     "targets": {
@@ -98,11 +99,13 @@
     "@nestjs/passport": "^11.0.5",
     "@nestjs/platform-express": "^11.0.0",
     "@nestjs/platform-socket.io": "^11.1.14",
+    "@nestjs/schedule": "^6.1.1",
     "@nestjs/throttler": "^6.5.0",
     "@nestjs/websockets": "^11.1.14",
     "@prisma/adapter-pg": "^7.4.2",
     "@prisma/client": "^7.4.2",
     "bcrypt": "^6.0.0",
+    "bullmq": "^5.73.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "cloudinary": "^2.9.0",
@@ -110,12 +113,15 @@
     "dotenv": "^17.3.1",
     "google-auth-library": "^10.4.1",
     "helmet": "^8.1.0",
+    "ioredis": "^5.10.1",
+    "joi": "^18.1.2",
     "multer": "^2.1.0",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "pg": "^8.19.0",
     "prisma": "^7.4.2",
     "reflect-metadata": "^0.1.13",
+    "resend": "^6.10.0",
     "rxjs": "^7.8.0",
     "socket.io": "^4.8.3",
     "tslib": "^2.3.0"

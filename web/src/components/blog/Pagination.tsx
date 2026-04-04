@@ -9,6 +9,13 @@ type PaginationProps = {
   category: string;
   sort: ArticleSort;
   date?: string;
+  buildHref?: (query: {
+    page: number;
+    search: string;
+    category: string;
+    sort: ArticleSort;
+    date?: string;
+  }) => string;
 };
 
 function buildPageRange(currentPage: number, totalPages: number) {
@@ -30,12 +37,22 @@ export default function Pagination({
   category,
   sort,
   date,
+  buildHref,
 }: PaginationProps) {
   if (totalPages <= 1) {
     return null;
   }
 
   const pages = buildPageRange(currentPage, totalPages);
+  const resolveHref =
+    buildHref ??
+    ((query: {
+      page: number;
+      search: string;
+      category: string;
+      sort: ArticleSort;
+      date?: string;
+    }) => buildArticlesHref(query));
 
   return (
     <nav
@@ -43,7 +60,7 @@ export default function Pagination({
       className="mt-8 flex flex-wrap items-center justify-center gap-2"
     >
       <Link
-        href={buildArticlesHref({
+        href={resolveHref({
           page: Math.max(1, currentPage - 1),
           search,
           category,
@@ -62,7 +79,7 @@ export default function Pagination({
       {pages.map((page) => (
         <Link
           key={page}
-          href={buildArticlesHref({ page, search, category, sort, date })}
+          href={resolveHref({ page, search, category, sort, date })}
           className={`inline-flex h-10 min-w-10 items-center justify-center rounded-xl border px-3 text-sm font-semibold transition-colors ${
             page === currentPage
               ? 'border-[#0644C0] bg-[#0644C0] text-white'
@@ -75,7 +92,7 @@ export default function Pagination({
       ))}
 
       <Link
-        href={buildArticlesHref({
+        href={resolveHref({
           page: Math.min(totalPages, currentPage + 1),
           search,
           category,

@@ -4,12 +4,14 @@ import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { canCreatePost } from '@/lib/roles';
+import { isSuperadmin } from '@/lib/roles';
 import { useAuthStore } from '@/store/useAuthStore';
 
 function DashboardContent() {
   const { user } = useAuthStore();
-  const canWrite = canCreatePost(user?.role);
+  const normalizedRole = String(user?.role ?? '').toUpperCase();
+  const isAuthor = normalizedRole === 'AUTHOR';
+  const allowAdminPanel = isSuperadmin(user?.role);
 
   return (
     <div className="min-h-screen bg-[#f4f7fb] text-slate-900">
@@ -21,7 +23,7 @@ function DashboardContent() {
         </h1>
         <p className="mt-2 text-slate-500">Kelola akun dan lanjut membaca artikel terbaru di urgenZ.</p>
 
-        <div className="grid md:grid-cols-3 gap-5 mt-10">
+        <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
           <Link href="/" id="dashboard-link-blog">
             <Card className="h-full transition-all hover:-translate-y-0.5 hover:border-[#0644C0]/60 hover:shadow-md">
               <CardHeader>
@@ -40,12 +42,25 @@ function DashboardContent() {
             </Card>
           </Link>
 
-          {canWrite ? (
+          {isAuthor ? (
             <Link href="/dashboard/posts" id="dashboard-link-posts">
-              <Card className="h-full transition-all hover:-translate-y-0.5 hover:border-[#0644C0]/60 hover:shadow-md">
+              <Card className="h-full border-cyan-200/70 bg-[linear-gradient(135deg,_#f0f9ff,_#ecfeff)] transition-all hover:-translate-y-0.5 hover:border-cyan-400/70 hover:shadow-md">
                 <CardHeader>
-                  <CardTitle className="text-lg">Tulis Artikel</CardTitle>
-                  <CardDescription>Buat, edit, dan hapus artikel milik Anda.</CardDescription>
+                  <CardTitle className="text-lg text-cyan-900">Studio Tulis Author</CardTitle>
+                  <CardDescription className="text-cyan-800/90">
+                    Fokus menulis draft baru dengan editor rich-text tanpa gangguan.
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            </Link>
+          ) : allowAdminPanel ? (
+            <Link href="/admin/authors" id="dashboard-link-superadmin">
+              <Card className="h-full border-amber-200 bg-[linear-gradient(135deg,_#fff7ed,_#fef9c3)] transition-all hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-md">
+                <CardHeader>
+                  <CardTitle className="text-lg text-amber-900">Control Panel Superadmin</CardTitle>
+                  <CardDescription className="text-amber-800/90">
+                    Kelola author, moderasi konten, dan operasi platform dari pusat kontrol.
+                  </CardDescription>
                 </CardHeader>
               </Card>
             </Link>
@@ -59,6 +74,20 @@ function DashboardContent() {
               </Card>
             </div>
           )}
+
+          {isAuthor ? (
+            <Link href="/dashboard/my-articles" id="dashboard-link-my-articles">
+              <Card className="h-full border-slate-300/90 bg-white transition-all hover:-translate-y-0.5 hover:border-[#0644C0]/60 hover:shadow-md">
+                <CardHeader>
+                  <CardTitle className="text-lg">Artikel Saya</CardTitle>
+                  <CardDescription>
+                    Lihat seluruh artikel milik Anda dengan search judul dan pagination.
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            </Link>
+          ) : null}
+
         </div>
       </main>
     </div>

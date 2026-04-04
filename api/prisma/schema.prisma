@@ -21,6 +21,17 @@ enum PostStatus {
   PUBLISHED
 }
 
+enum AdsPlacement {
+  POST_DETAIL @map("post_detail")
+  TAG_PAGE    @map("tag_page")
+}
+
+enum NewsletterStatus {
+  PENDING      @map("pending")
+  SUBSCRIBED   @map("subscribed")
+  UNSUBSCRIBED @map("unsubscribed")
+}
+
 model User {
   id                    String   @id @default(uuid())
   email                 String   @unique
@@ -38,9 +49,11 @@ model User {
   profile      Profile?
   oauthAccounts OAuthAccount[]
   posts        Post[]    @relation("PostAuthor")
+  adsCreated   Ad[]      @relation("AdCreator")
   comments     Comment[] @relation("CommentAuthor")
   likes        Like[]
   bookmarks    Bookmark[]
+  articleViews ArticleView[]
 
   @@index([email])
   @@index([username])
@@ -67,8 +80,10 @@ model OAuthAccount {
 model Profile {
   id              String   @id @default(uuid())
   userId          String   @unique
+  fullName        String?  @db.VarChar(120)
   bio             String?  @db.VarChar(160)
   avatarUrl       String?
+  socialLinks     Json?
   favoriteTopic   String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -98,7 +113,6 @@ model Post {
   slug         String     @unique
   content      String     @db.Text
   thumbnailUrl String?
-  tags         String[]   @default([])
   views        Int        @default(0)
   isFeatured   Boolean    @default(false)
   status       PostStatus @default(DRAFT)
@@ -110,8 +124,10 @@ model Post {
   author         User           @relation("PostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
   comments       Comment[]
   postCategories PostCategory[]
+  postTags       PostTag[]
   likes          Like[]
   bookmarks      Bookmark[]
+  articleViews   ArticleView[]
 
   @@index([slug])
   @@index([views(sort: Desc)])
@@ -119,6 +135,74 @@ model Post {
   @@index([status, publishedAt(sort: Desc)])
   @@index([authorId, createdAt(sort: Desc)])
   @@map("posts")
+}
+
+model ArticleView {
+  id              String   @id @default(uuid())
+  postId          String
+  userId          String?
+  ipHash          String   @db.VarChar(128)
+  userAgentHash   String?  @db.VarChar(128)
+  fingerprintHash String   @db.VarChar(128)
+  viewedAt        DateTime @default(now())
+
+  post Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([postId, viewedAt(sort: Desc)])
+  @@index([userId, viewedAt(sort: Desc)])
+  @@index([fingerprintHash, viewedAt(sort: Desc)])
+  @@index([viewedAt(sort: Desc)])
+  @@map("article_views")
+}
+
+model Tag {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  postTags PostTag[]
+
+  @@index([slug])
+  @@index([name])
+  @@map("tags")
+}
+
+model Ad {
+  id          String       @id @default(uuid())
+  title       String       @db.VarChar(180)
+  image       String
+  description String?      @db.VarChar(500)
+  redirectUrl String
+  placement   AdsPlacement
+  isActive    Boolean      @default(true)
+  startDate   DateTime?
+  endDate     DateTime?
+  createdById String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  createdBy User @relation("AdCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([placement, isActive, startDate, endDate])
+  @@index([createdById, createdAt(sort: Desc)])
+  @@map("ads")
+}
+
+model NewsletterSubscriber {
+  id                String           @id @default(uuid())
+  email             String           @unique
+  status            NewsletterStatus @default(PENDING)
+  verificationToken String?          @unique
+  unsubscribeToken  String           @unique
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  @@map("newsletter_subscribers")
 }
 
 model PostCategory {
@@ -132,6 +216,20 @@ model PostCategory {
   @@id([postId, categoryId])
   @@index([categoryId])
   @@map("post_categories")
+}
+
+model PostTag {
+  postId    String
+  tagId     String
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+  @@index([postId])
+  @@index([tagId])
+  @@map("post_tags")
 }
 
 model Comment {

@@ -17,6 +17,9 @@ type PostItem = {
   title: string;
   slug: string;
   thumbnailUrl: string | null;
+  views: number;
+  uniqueViews: number;
+  viewEvents: number;
   status: PostStatus;
   createdAt: string;
   publishedAt: string | null;
@@ -63,6 +66,8 @@ const EMPTY_FORM: PostForm = {
   tags: '',
   status: 'DRAFT',
 };
+
+const NUMBER_FORMAT = new Intl.NumberFormat('id-ID');
 
 export default function AdminPostsPage() {
   const coverImageInputRef = useRef<HTMLInputElement | null>(null);
@@ -159,6 +164,11 @@ export default function AdminPostsPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
+    if (!editingId) {
+      setFormError('Mode create artikel dinonaktifkan di halaman ini.');
+      return;
+    }
+
     const trimmedThumbnail = form.thumbnailUrl.trim();
     if (!trimmedThumbnail) {
       setFormError('Gambar utama artikel wajib diisi.');
@@ -176,18 +186,11 @@ export default function AdminPostsPage() {
       const basePayload = toPayload();
       const trimmedContent = form.content.trim();
 
-      if (editingId) {
-        const updatePayload = {
-          ...basePayload,
-          ...(trimmedContent ? { content: trimmedContent } : {}),
-        };
-        await api.patch(`/admin/posts/${editingId}`, updatePayload);
-      } else {
-        await api.post('/admin/posts', {
-          ...basePayload,
-          content: trimmedContent,
-        });
-      }
+      const updatePayload = {
+        ...basePayload,
+        ...(trimmedContent ? { content: trimmedContent } : {}),
+      };
+      await api.patch(`/admin/posts/${editingId}`, updatePayload);
 
       setForm((s) => ({ ...EMPTY_FORM, categoryId: s.categoryId || categories[0]?.id || '' }));
       setEditingId(null);
@@ -228,162 +231,161 @@ export default function AdminPostsPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-black text-neutral-900 dark:text-white">Post Management</h1>
-        <p className="text-sm text-neutral-500 mt-1">Buat dan kelola artikel blog.</p>
+        <p className="text-sm text-neutral-500 mt-1">Kelola artikel: edit metadata, publish/unpublish, dan hapus.</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="rounded-xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900/40 p-4 space-y-3">
-        <input
-          ref={coverImageInputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={(event) => void handleCoverFilePick(event)}
-        />
-
-        <div className="grid md:grid-cols-2 gap-3">
+      {editingId ? (
+        <form onSubmit={handleSubmit} className="rounded-xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900/40 p-4 space-y-3">
           <input
-            value={form.title}
-            onChange={(e) => setForm((s) => ({ ...s, title: e.target.value }))}
-            placeholder="Judul artikel"
-            className="rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm"
-            required
+            ref={coverImageInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(event) => void handleCoverFilePick(event)}
           />
-          <input
-            value={form.slug}
-            onChange={(e) => setForm((s) => ({ ...s, slug: e.target.value }))}
-            placeholder="Slug (opsional)"
-            className="rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm"
-          />
-        </div>
 
-        <textarea
-          value={form.content}
-          onChange={(e) => setForm((s) => ({ ...s, content: e.target.value }))}
-          placeholder={editingId ? 'Isi baru (minimal 20 karakter). Kosongkan jika hanya update status/kategori/tags.' : 'Konten artikel minimal 20 karakter'}
-          className="w-full h-32 rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm"
-          required={!editingId}
-        />
-
-        <div className="grid md:grid-cols-2 gap-3">
-          <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-neutral-500">
-              Gambar Utama Artikel
-            </p>
-            <div className="inline-flex rounded-full border border-neutral-200 bg-neutral-50 p-1 dark:border-white/10 dark:bg-white/5">
-              <button
-                type="button"
-                onClick={() => setCoverImageMode('url')}
-                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                  coverImageMode === 'url'
-                    ? 'bg-white text-[#0644C0] shadow-sm dark:bg-neutral-800 dark:text-[#5ea0ff]'
-                    : 'text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200'
-                }`}
-              >
-                URL
-              </button>
-              <button
-                type="button"
-                onClick={() => setCoverImageMode('upload')}
-                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                  coverImageMode === 'upload'
-                    ? 'bg-white text-[#0644C0] shadow-sm dark:bg-neutral-800 dark:text-[#5ea0ff]'
-                    : 'text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200'
-                }`}
-              >
-                Upload Cloudinary
-              </button>
-            </div>
-
-            {coverImageMode === 'url' ? (
-              <input
-                value={form.thumbnailUrl}
-                onChange={(e) => {
-                  setForm((s) => ({ ...s, thumbnailUrl: e.target.value }));
-                  if (coverUploadError) {
-                    setCoverUploadError(null);
-                  }
-                  if (formError) {
-                    setFormError(null);
-                  }
-                }}
-                placeholder="https://example.com/main-cover.jpg"
-                className="w-full rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm"
-                disabled={saving || coverUploading}
-              />
-            ) : (
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  onClick={() => coverImageInputRef.current?.click()}
-                  disabled={saving || coverUploading}
-                  className="rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm font-semibold hover:border-[#0644C0]/50 disabled:opacity-60"
-                >
-                  {coverUploading ? 'Uploading...' : 'Upload Gambar Utama'}
-                </button>
-                <p className="text-xs text-neutral-500 break-all">
-                  {form.thumbnailUrl
-                    ? `URL cloudinary: ${form.thumbnailUrl}`
-                    : 'Belum ada gambar yang diupload.'}
-                </p>
-              </div>
-            )}
-
-            {coverUploadError ? <p className="text-xs text-red-500">{coverUploadError}</p> : null}
-          </div>
-          <input
-            value={form.tags}
-            onChange={(e) => setForm((s) => ({ ...s, tags: e.target.value }))}
-            placeholder="Tags dipisah koma"
-            className="rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm"
-          />
-        </div>
-
-        {form.thumbnailUrl ? (
-          <div className="overflow-hidden rounded-lg border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-neutral-900/60">
-            <img
-              src={form.thumbnailUrl}
-              alt="Preview gambar utama"
-              className="h-44 w-full object-cover"
+          <div className="grid md:grid-cols-2 gap-3">
+            <input
+              value={form.title}
+              onChange={(e) => setForm((s) => ({ ...s, title: e.target.value }))}
+              placeholder="Judul artikel"
+              className="rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm"
+              required
+            />
+            <input
+              value={form.slug}
+              onChange={(e) => setForm((s) => ({ ...s, slug: e.target.value }))}
+              placeholder="Slug (opsional)"
+              className="rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm"
             />
           </div>
-        ) : null}
 
-        {formError ? (
-          <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-500">
-            {formError}
+          <textarea
+            value={form.content}
+            onChange={(e) => setForm((s) => ({ ...s, content: e.target.value }))}
+            placeholder="Isi baru (minimal 20 karakter). Kosongkan jika hanya update status/kategori/tags."
+            className="w-full h-32 rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm"
+          />
+
+          <div className="grid md:grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-neutral-500">
+                Gambar Utama Artikel
+              </p>
+              <div className="inline-flex rounded-full border border-neutral-200 bg-neutral-50 p-1 dark:border-white/10 dark:bg-white/5">
+                <button
+                  type="button"
+                  onClick={() => setCoverImageMode('url')}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    coverImageMode === 'url'
+                      ? 'bg-white text-[#0644C0] shadow-sm dark:bg-neutral-800 dark:text-[#5ea0ff]'
+                      : 'text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200'
+                  }`}
+                >
+                  URL
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCoverImageMode('upload')}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    coverImageMode === 'upload'
+                      ? 'bg-white text-[#0644C0] shadow-sm dark:bg-neutral-800 dark:text-[#5ea0ff]'
+                      : 'text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200'
+                  }`}
+                >
+                  Upload Cloudinary
+                </button>
+              </div>
+
+              {coverImageMode === 'url' ? (
+                <input
+                  value={form.thumbnailUrl}
+                  onChange={(e) => {
+                    setForm((s) => ({ ...s, thumbnailUrl: e.target.value }));
+                    if (coverUploadError) {
+                      setCoverUploadError(null);
+                    }
+                    if (formError) {
+                      setFormError(null);
+                    }
+                  }}
+                  placeholder="https://example.com/main-cover.jpg"
+                  className="w-full rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm"
+                  disabled={saving || coverUploading}
+                />
+              ) : (
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => coverImageInputRef.current?.click()}
+                    disabled={saving || coverUploading}
+                    className="rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm font-semibold hover:border-[#0644C0]/50 disabled:opacity-60"
+                  >
+                    {coverUploading ? 'Uploading...' : 'Upload Gambar Utama'}
+                  </button>
+                  <p className="text-xs text-neutral-500 break-all">
+                    {form.thumbnailUrl
+                      ? `URL cloudinary: ${form.thumbnailUrl}`
+                      : 'Belum ada gambar yang diupload.'}
+                  </p>
+                </div>
+              )}
+
+              {coverUploadError ? <p className="text-xs text-red-500">{coverUploadError}</p> : null}
+            </div>
+            <input
+              value={form.tags}
+              onChange={(e) => setForm((s) => ({ ...s, tags: e.target.value }))}
+              placeholder="Tags dipisah koma"
+              className="rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm"
+            />
           </div>
-        ) : null}
 
-        <div className="grid md:grid-cols-2 gap-3">
-          <select
-            value={form.categoryId}
-            onChange={(e) => setForm((s) => ({ ...s, categoryId: e.target.value }))}
-            className="rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm"
-            required
-          >
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>{cat.name}</option>
-            ))}
-          </select>
-          <select
-            value={form.status}
-            onChange={(e) => setForm((s) => ({ ...s, status: e.target.value as PostStatus }))}
-            className="rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm"
-          >
-            <option value="DRAFT">DRAFT</option>
-            <option value="PUBLISHED">PUBLISHED</option>
-          </select>
-        </div>
+          {form.thumbnailUrl ? (
+            <div className="overflow-hidden rounded-lg border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-neutral-900/60">
+              <img
+                src={form.thumbnailUrl}
+                alt="Preview gambar utama"
+                className="h-44 w-full object-cover"
+              />
+            </div>
+          ) : null}
 
-        <div className="flex gap-2">
-          <button
-            type="submit"
-            disabled={saving || coverUploading}
-            className="px-4 py-2 rounded-lg bg-[#22c1d6] text-neutral-950 font-bold text-sm hover:bg-[#1da9bd] disabled:opacity-60"
-          >
-            {saving ? 'Saving...' : editingId ? 'Update Post' : 'Create Post'}
-          </button>
-          {editingId && (
+          {formError ? (
+            <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-500">
+              {formError}
+            </div>
+          ) : null}
+
+          <div className="grid md:grid-cols-2 gap-3">
+            <select
+              value={form.categoryId}
+              onChange={(e) => setForm((s) => ({ ...s, categoryId: e.target.value }))}
+              className="rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm"
+              required
+            >
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>{cat.name}</option>
+              ))}
+            </select>
+            <select
+              value={form.status}
+              onChange={(e) => setForm((s) => ({ ...s, status: e.target.value as PostStatus }))}
+              className="rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm"
+            >
+              <option value="DRAFT">DRAFT</option>
+              <option value="PUBLISHED">PUBLISHED</option>
+            </select>
+          </div>
+
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              disabled={saving || coverUploading}
+              className="px-4 py-2 rounded-lg bg-[#22c1d6] text-neutral-950 font-bold text-sm hover:bg-[#1da9bd] disabled:opacity-60"
+            >
+              {saving ? 'Saving...' : 'Update Post'}
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -397,9 +399,18 @@ export default function AdminPostsPage() {
             >
               Cancel
             </button>
-          )}
+          </div>
+        </form>
+      ) : (
+        <div className="rounded-xl border border-dashed border-neutral-300 dark:border-white/15 bg-white/70 dark:bg-neutral-900/30 p-4">
+          <p className="text-sm font-semibold text-neutral-800 dark:text-neutral-100">
+            Form create artikel telah dinonaktifkan di halaman superadmin.
+          </p>
+          <p className="mt-1 text-sm text-neutral-500">
+            Pilih artikel dari tabel, lalu klik tombol Edit untuk memperbarui konten atau metadata.
+          </p>
         </div>
-      </form>
+      )}
 
       <div className="rounded-xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900/40 overflow-x-auto">
         <table className="w-full text-sm">
@@ -408,6 +419,9 @@ export default function AdminPostsPage() {
               <th className="text-left px-4 py-3">Post</th>
               <th className="text-left px-4 py-3">Kategori</th>
               <th className="text-left px-4 py-3">Status</th>
+              <th className="text-left px-4 py-3">Views</th>
+              <th className="text-left px-4 py-3">Unique</th>
+              <th className="text-left px-4 py-3">View Events</th>
               <th className="text-left px-4 py-3">Komentar</th>
               <th className="text-right px-4 py-3">Aksi</th>
             </tr>
@@ -415,11 +429,11 @@ export default function AdminPostsPage() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-neutral-500">Loading...</td>
+                <td colSpan={8} className="px-4 py-8 text-center text-neutral-500">Loading...</td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-neutral-500">Belum ada post.</td>
+                <td colSpan={8} className="px-4 py-8 text-center text-neutral-500">Belum ada post.</td>
               </tr>
             ) : (
               items.map((post) => (
@@ -434,9 +448,20 @@ export default function AdminPostsPage() {
                       {post.status}
                     </span>
                   </td>
+                  <td className="px-4 py-3">{NUMBER_FORMAT.format(post.views ?? 0)}</td>
+                  <td className="px-4 py-3">{NUMBER_FORMAT.format(post.uniqueViews ?? 0)}</td>
+                  <td className="px-4 py-3">{NUMBER_FORMAT.format(post.viewEvents ?? 0)}</td>
                   <td className="px-4 py-3">{post._count.comments}</td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-2">
+                      <a
+                        href={`/posts/${post.slug}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-2 py-1 rounded-md border border-neutral-200 dark:border-white/10 text-xs"
+                      >
+                        Detail
+                      </a>
                       <button onClick={() => startEdit(post)} className="px-2 py-1 rounded-md border border-neutral-200 dark:border-white/10 text-xs">Edit</button>
                       <button
                         onClick={() => void quickSetStatus(post, post.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED')}

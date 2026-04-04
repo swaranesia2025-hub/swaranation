@@ -17,7 +17,6 @@ import {
 import { normalizeTag, TagChipInput } from '@/components/post-editor/tag-chip-input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import {
   Form,
   FormControl,
@@ -34,8 +33,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import api, { profileApi, type ProfilePostItem, uploadApi } from '@/lib/api';
-import { canCreatePost } from '@/lib/roles';
+import api, {
+  profileApi,
+  type ProfilePostItem,
+  uploadApi,
+} from '@/lib/api';
+import { isSuperadmin } from '@/lib/roles';
 import { useAuthStore } from '@/store/useAuthStore';
 
 type PostStatus = 'DRAFT' | 'PUBLISHED';
@@ -93,7 +96,7 @@ const postSchema = z.object({
     }),
   categoryId: z.string().uuid('Kategori wajib dipilih'),
   tags: z.array(z.string().max(30)).max(12),
-  status: z.enum(['DRAFT', 'PUBLISHED']),
+  status: z.literal('DRAFT'),
 });
 
 type PostFormValues = z.infer<typeof postSchema>;
@@ -115,8 +118,15 @@ const EMPTY_SLUG_STATE: SlugCheckState = {
   error: null,
 };
 
+const TAG_SUGGESTIONS_FETCH_LIMIT = 50;
+
 function mapAxiosMessage(error: unknown): string {
   const axiosError = error as AxiosError<{ message?: string | string[] }>;
+
+  if (axiosError.code === 'ERR_NETWORK') {
+    return 'Tidak dapat terhubung ke API. Pastikan backend aktif dan CORS origin frontend sudah diizinkan.';
+  }
+
   const payloadMessage = axiosError.response?.data?.message;
 
   if (Array.isArray(payloadMessage) && payloadMessage.length > 0) {
@@ -138,6 +148,10 @@ export default function AuthorPostsPage() {
   const router = useRouter();
   const { user, isAuthenticated, isLoading, openAuthModal } = useAuthStore();
   const coverImageInputRef = useRef<HTMLInputElement | null>(null);
+  const isAuthor = useMemo(
+    () => String(user?.role ?? '').toUpperCase() === 'AUTHOR',
+    [user?.role],
+  );
 
   const [items, setItems] = useState<ProfilePostItem[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
@@ -154,7 +168,6 @@ export default function AuthorPostsPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [draftReady, setDraftReady] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState<ProfilePostItem | null>(null);
 
   const form = useForm<PostFormValues>({
     resolver: zodResolver(postSchema),
@@ -192,6 +205,14 @@ export default function AuthorPostsPage() {
     [items],
   );
 
+  const loadTagSuggestions = async () => {
+    const response = await profileApi.getMyPosts({
+      page: 1,
+      limit: TAG_SUGGESTIONS_FETCH_LIMIT,
+    });
+    setItems(response.data.data ?? []);
+  };
+
   useEffect(() => {
     if (isLoading) {
       return;
@@ -203,17 +224,26 @@ export default function AuthorPostsPage() {
       return;
     }
 
-    if (!canCreatePost(user?.role)) {
+    if (!isAuthor) {
+      if (isSuperadmin(user?.role)) {
+        router.replace('/admin');
+        return;
+      }
+
       router.replace('/dashboard');
       return;
     }
 
     const load = async () => {
       setLoading(true);
+      setSubmitError(null);
       try {
         const [categoriesRes, myPostsRes] = await Promise.all([
           api.get<CategoryItem[]>('/categories'),
-          profileApi.getMyPosts({ page: 1, limit: 50 }),
+          profileApi.getMyPosts({
+            page: 1,
+            limit: TAG_SUGGESTIONS_FETCH_LIMIT,
+          }),
         ]);
 
         setCategories(categoriesRes.data);
@@ -252,11 +282,15 @@ export default function AuthorPostsPage() {
                     .filter(Boolean)
                     .slice(0, 12)
                 : [],
-              status: draft.status === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT',
+              status: 'DRAFT',
             });
             setSlugManuallyEdited(Boolean(draft.slugManuallyEdited));
           }
         }
+      } catch (error) {
+        setCategories([]);
+        setItems([]);
+        setSubmitError(mapAxiosMessage(error));
       } finally {
         setLoading(false);
         setDraftReady(true);
@@ -267,6 +301,7 @@ export default function AuthorPostsPage() {
   }, [
     draftReady,
     getValues,
+    isAuthor,
     isAuthenticated,
     isLoading,
     openAuthModal,
@@ -275,11 +310,6 @@ export default function AuthorPostsPage() {
     setValue,
     user?.role,
   ]);
-
-  const reloadPosts = async () => {
-    const myPostsRes = await profileApi.getMyPosts({ page: 1, limit: 50 });
-    setItems(myPostsRes.data.data ?? []);
-  };
 
   useEffect(() => {
     if (slugManuallyEdited) {
@@ -431,28 +461,6 @@ export default function AuthorPostsPage() {
     clearErrors();
   };
 
-  const startEdit = (post: ProfilePostItem) => {
-    const fallbackCategory = categories[0]?.id ?? getValues('categoryId') ?? '';
-
-    reset({
-      title: post.title,
-      slug: post.slug,
-      content: '',
-      thumbnailUrl: post.thumbnailUrl ?? '',
-      categoryId: post.category?.id ?? fallbackCategory,
-      tags: post.tags,
-      status: post.status,
-    });
-
-    setEditingId(post.id);
-    setComposerMode('write');
-    setCoverImageMode('url');
-    setCoverUploadError(null);
-    setSlugManuallyEdited(true);
-    setSubmitError(null);
-    setSlugState(EMPTY_SLUG_STATE);
-  };
-
   const uploadCoverImage = async (file: File) => {
     if (saving) {
       return;
@@ -491,24 +499,8 @@ export default function AuthorPostsPage() {
     event.target.value = '';
   };
 
-  const quickSetStatus = async (post: ProfilePostItem, status: PostStatus) => {
-    await api.patch(`/posts/${post.id}`, { status });
-    await reloadPosts();
-  };
-
-  const removePost = async (post: ProfilePostItem) => {
-    setConfirmDelete(post);
-  };
-
-  const confirmDeletePost = async () => {
-    if (!confirmDelete) return;
-    await api.delete(`/posts/${confirmDelete.id}`);
-    setConfirmDelete(null);
-    await reloadPosts();
-  };
-
   const onSubmit = handleSubmit(async (values) => {
-    if (!canCreatePost(user?.role)) {
+    if (!isAuthor) {
       return;
     }
 
@@ -548,7 +540,7 @@ export default function AuthorPostsPage() {
         thumbnailUrl: values.thumbnailUrl.trim(),
         categoryId: values.categoryId,
         tags: values.tags.map((tag) => normalizeTag(tag)).filter(Boolean),
-        status: values.status,
+        status: 'DRAFT' as const,
       };
 
       if (editingId) {
@@ -565,7 +557,7 @@ export default function AuthorPostsPage() {
         });
       }
 
-      await reloadPosts();
+      await loadTagSuggestions();
       resetComposer(values.categoryId);
 
       if (typeof window !== 'undefined') {
@@ -579,7 +571,7 @@ export default function AuthorPostsPage() {
     }
   });
 
-  if (isLoading || !isAuthenticated || !canCreatePost(user?.role)) {
+  if (isLoading || loading || !isAuthenticated || !isAuthor) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-transparent">
         <div className="w-10 h-10 border-4 border-[#0644C0]/20 border-t-[#0644C0] rounded-full animate-spin" />
@@ -620,7 +612,7 @@ export default function AuthorPostsPage() {
                 <p className="text-xs text-slate-500">
                   {editingId
                     ? 'Konten opsional saat edit. Kosongkan editor jika hanya update metadata.'
-                    : 'Tulis konten minimal 20 karakter untuk publish atau simpan draft.'}
+                    : 'Semua artikel author otomatis tersimpan sebagai draft.'}
                 </p>
               </div>
               <div className="inline-flex rounded-full border border-slate-200 bg-transparent p-1">
@@ -878,40 +870,9 @@ export default function AuthorPostsPage() {
                   )}
                 />
 
-                <FormField
-                  control={form.control}
-                  name="status"
-                  render={({ field }) => (
-                    <FormItem className="space-y-2">
-                      <FormLabel className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-                        Status
-                      </FormLabel>
-                      <Select
-                        disabled={saving}
-                        onValueChange={(val) => {
-                          const value = (val ?? 'DRAFT') as PostStatus;
-                          field.onChange(value);
-                          setValue('status', value, {
-                            shouldDirty: true,
-                            shouldValidate: true,
-                          });
-                        }}
-                        value={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm">
-                            <SelectValue placeholder="Pilih Status" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="DRAFT">DRAFT</SelectItem>
-                          <SelectItem value="PUBLISHED">PUBLISHED</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+                  Status artikel author akan disimpan sebagai <span className="font-semibold text-slate-900">DRAFT</span>.
+                </div>
               </div>
 
               <FormField
@@ -1001,7 +962,7 @@ export default function AuthorPostsPage() {
                   disabled={saving || coverUploading || editorUploading || slugState.checking}
                   className="h-10 rounded-full px-5"
                 >
-                  {saving ? 'Menyimpan...' : editingId ? 'Update Artikel' : 'Publikasikan Artikel'}
+                  {saving ? 'Menyimpan...' : editingId ? 'Update Draft' : 'Simpan Draft'}
                 </Button>
                 <Button
                   type="button"
@@ -1093,117 +1054,19 @@ export default function AuthorPostsPage() {
         </div>
 
         <section className="mt-8 rounded-3xl border border-slate-200/80 bg-white/95 p-4 shadow-[0_20px_50px_-35px_rgba(15,23,42,0.65)] sm:p-6">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-xl font-black text-slate-900">Artikel Saya</h2>
-            <p className="text-xs text-slate-500">{items.length} artikel ditemukan</p>
-          </div>
-
-          <div className="overflow-x-auto rounded-2xl border border-slate-200">
-            <table className="w-full text-sm">
-              <thead className="bg-transparent">
-                <tr>
-                  <th className="px-4 py-3 text-left font-semibold">Post</th>
-                  <th className="px-4 py-3 text-left font-semibold">Kategori</th>
-                  <th className="px-4 py-3 text-left font-semibold">Status</th>
-                  <th className="px-4 py-3 text-left font-semibold">Komentar</th>
-                  <th className="px-4 py-3 text-right font-semibold">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
-                      Loading...
-                    </td>
-                  </tr>
-                ) : items.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
-                      Belum ada artikel.
-                    </td>
-                  </tr>
-                ) : (
-                  items.map((post) => (
-                    <tr key={post.id} className="border-t border-slate-200">
-                      <td className="px-4 py-3 align-top">
-                        <p className="font-semibold text-slate-900">{post.title}</p>
-                        <p className="text-xs text-slate-500">/{post.slug}</p>
-                      </td>
-                      <td className="px-4 py-3 align-top">{post.category?.name ?? '-'}</td>
-                      <td className="px-4 py-3 align-top">
-                        <span
-                          className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${
-                            post.status === 'PUBLISHED'
-                              ? 'bg-emerald-500/10 text-emerald-600'
-                              : 'bg-amber-500/10 text-amber-600'
-                          }`}
-                        >
-                          {post.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 align-top">{post._count.comments}</td>
-                      <td className="px-4 py-3 align-top">
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            asChild
-                            variant="outline"
-                            size="sm"
-                            className="h-7 rounded-md px-2 text-xs"
-                          >
-                            <a href={`/posts/${post.slug}`} target="_blank" rel="noreferrer">
-                              Lihat
-                            </a>
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-7 rounded-md px-2 text-xs"
-                            onClick={() => startEdit(post)}
-                          >
-                            Edit
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-7 rounded-md px-2 text-xs"
-                            onClick={() =>
-                              void quickSetStatus(
-                                post,
-                                post.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED',
-                              )
-                            }
-                          >
-                            {post.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'}
-                          </Button>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            className="h-7 rounded-md px-2 text-xs"
-                            onClick={() => void removePost(post)}
-                          >
-                            Hapus
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-black text-slate-900">Artikel Saya</h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Daftar artikel dipindahkan ke halaman khusus agar alur menulis lebih fokus.
+              </p>
+            </div>
+            <Button asChild className="h-10 rounded-full px-5">
+              <Link href="/dashboard/my-articles">Buka Artikel Saya</Link>
+            </Button>
           </div>
         </section>
       </main>
-
-      {/* ConfirmDialog — replaces browser confirm() */}
-      <ConfirmDialog
-        open={confirmDelete !== null}
-        title={`Hapus artikel "${confirmDelete?.title ?? ''}"?`}
-        description="Tindakan ini akan menghapus artikel secara permanen dan tidak dapat dibatalkan."
-        confirmLabel="Hapus Artikel"
-        confirmVariant="destructive"
-        onConfirm={() => void confirmDeletePost()}
-        onCancel={() => setConfirmDelete(null)}
-      />
     </div>
   );
 }

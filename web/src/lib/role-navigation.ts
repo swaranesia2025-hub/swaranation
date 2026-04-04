@@ -56,7 +56,9 @@ export function getRoleNavigationItems({
     },
   ];
 
+  const normalizedRole = String(role ?? '').toUpperCase();
   const isAdminRole = isAuthenticated && isSuperadmin(role);
+  const isAuthorRole = isAuthenticated && normalizedRole === 'AUTHOR';
 
   if (isAdminRole) {
     items.push({
@@ -73,8 +75,8 @@ export function getRoleNavigationItems({
     items.push({
       id: 'dashboard',
       href: '/dashboard',
-      label: 'Dashboard',
-      isActive: pathname === '/dashboard',
+      label: isAuthorRole ? 'Dashboard Author' : 'Dashboard',
+      isActive: pathMatches(pathname, '/dashboard'),
     });
   }
 

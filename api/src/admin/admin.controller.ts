@@ -16,6 +16,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/strategies/access-token.strategy';
 import {
+  AdminCreateUserDto,
   AdminCreatePostDto,
   AdminPostQueryDto,
   AdminUpdatePostDto,
@@ -38,6 +39,11 @@ export class AdminController {
   @Get('users')
   getUsers(@Query() query: UserQueryDto) {
     return this.adminService.getUsers(query);
+  }
+
+  @Post('users')
+  createUser(@Body() dto: AdminCreateUserDto) {
+    return this.adminService.createUser(dto);
   }
 
   @Patch('users/:id/role')

@@ -42,7 +42,7 @@ function Calendar({
           defaultClassNames[UI.CaptionLabel]
         ),
         [UI.Nav]: cn(
-          "absolute inset-x-0 top-0 flex items-center justify-between",
+          "absolute z-10 inset-x-0 top-0 flex items-center justify-between",
           defaultClassNames[UI.Nav]
         ),
         [UI.PreviousMonthButton]: cn(

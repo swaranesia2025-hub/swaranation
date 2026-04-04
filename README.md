@@ -16,15 +16,15 @@ npm install
 
 ```sh
 cd api
-node ..\\node_modules\\prisma\\build\\index.js migrate dev --name init_blog_refactor
-node ..\\node_modules\\prisma\\build\\index.js generate
+npx prisma migrate dev --name init_blog_refactor
+npx prisma generate
 ```
 
 ### 3) Seed blog data
 
 ```sh
 cd api
-node ..\\node_modules\\ts-node\\dist\\bin.js prisma/seed-blog.ts
+npx ts-node prisma/seed-blog.ts
 ```
 
 ### 4) Run backend (NestJS via Nx)

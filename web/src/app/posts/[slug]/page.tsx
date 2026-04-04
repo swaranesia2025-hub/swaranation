@@ -1,21 +1,24 @@
 ﻿'use client';
 
-import { Inter, Poppins } from 'next/font/google';
+
 import Image from 'next/image';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import AdsCard from '@/components/blog/AdsCard';
+import ArticleAuthorCard from '@/components/blog/ArticleAuthorCard';
 import Navbar from '@/components/layout/Navbar';
 import SiteFooter from '@/components/layout/SiteFooter';
 import { ArticleContentViewer } from '@/components/post-editor/article-content-viewer';
 import Container from '@/components/ui/Container';
 import { footerLinkGroups, socialLinks } from '@/data/site-config';
-import api, { interactionApi } from '@/lib/api';
+import api, { adsApi, articleViewsApi, interactionApi } from '@/lib/api';
+import { toTagSlug } from '@/lib/tag-utils';
 import { useAuthStore } from '@/store/useAuthStore';
-import type { ApiPost } from '@/types/blog';
+import type { ApiAd, ApiPopularTag, ApiPost } from '@/types/blog';
 
-const inter = Inter({ subsets: ['latin'] });
-const poppins = Poppins({ subsets: ['latin'], weight: ['500', '600', '700', '800'] });
+
+
 
 type CommentItem = {
   id: string;
@@ -32,12 +35,15 @@ type PostDetail = {
   title: string;
   content: string;
   thumbnailUrl: string | null;
+  views: number;
   tags: string[];
   publishedAt: string | null;
   createdAt: string;
   author: {
+    id: string;
     username: string;
-    profile?: { avatarUrl: string | null } | null;
+    fullName: string | null;
+    avatarUrl: string | null;
   };
   category: {
     name: string;
@@ -109,13 +115,32 @@ const TikTokIcon = () => (
   </svg>
 );
 
+function formatViewCount(value: number) {
+  if (!Number.isFinite(value) || value < 0) {
+    return '0';
+  }
+
+  if (value >= 1_000_000) {
+    return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  }
+
+  if (value >= 1_000) {
+    return `${(value / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
+  }
+
+  return String(value);
+}
+
 export default function PostDetailPage() {
   const params = useParams<{ slug: string }>();
   const slug = params?.slug;
   const { isAuthenticated, openAuthModal } = useAuthStore();
+  const trackedPostIdRef = useRef<string | null>(null);
 
   const [post, setPost] = useState<PostDetail | null>(null);
   const [trending, setTrending] = useState<ApiPost[]>([]);
+  const [popularTags, setPopularTags] = useState<ApiPopularTag[]>([]);
+  const [postDetailAd, setPostDetailAd] = useState<ApiAd | null>(null);
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [commentText, setCommentText] = useState('');
@@ -130,6 +155,9 @@ export default function PostDetailPage() {
   });
 
   useEffect(() => {
+    // Scroll to top immediately when mounting the page
+    window.scrollTo(0, 0);
+
     if (!slug) return;
 
     const load = async () => {
@@ -138,7 +166,12 @@ export default function PostDetailPage() {
         const postRes = await api.get<PostDetail>(`/posts/${slug}`);
         setPost(postRes.data);
 
-        const [commentRes, trendingRes, interactionRes] = await Promise.all([
+        const shouldTrackView = trackedPostIdRef.current !== postRes.data.id;
+        if (shouldTrackView) {
+          trackedPostIdRef.current = postRes.data.id;
+        }
+
+        const [commentRes, trendingRes, interactionRes, popularTagsRes, postDetailAdRes, trackedViewRes] = await Promise.all([
           api
             .get<CommentListResponse>(`/posts/${postRes.data.id}/comments`, {
               params: { page: 1, limit: 20 },
@@ -148,10 +181,21 @@ export default function PostDetailPage() {
           isAuthenticated
             ? interactionApi.getPostInteraction(postRes.data.id).catch(() => null)
             : Promise.resolve(null),
+          api
+            .get<ApiPopularTag[]>('/tags/popular', {
+              params: { limit: 5 },
+            })
+            .catch(() => ({ data: [] as ApiPopularTag[] })),
+          adsApi.getPublicByPlacement('post_detail').catch(() => ({ data: null as ApiAd | null })),
+          shouldTrackView
+            ? articleViewsApi.trackView(postRes.data.id).catch(() => null)
+            : Promise.resolve(null),
         ]);
 
         setComments(commentRes?.data.data ?? []);
         setTrending(trendingRes.data ?? []);
+        setPopularTags(popularTagsRes.data ?? []);
+        setPostDetailAd(postDetailAdRes.data ?? null);
 
         if (interactionRes?.data) {
           setInteraction({
@@ -168,9 +212,22 @@ export default function PostDetailPage() {
             bookmarked: false,
           });
         }
+
+        if (trackedViewRes?.data?.views !== undefined) {
+          setPost((current) =>
+            current
+              ? {
+                  ...current,
+                  views: trackedViewRes.data.views,
+                }
+              : current,
+          );
+        }
       } catch {
         setPost(null);
         setComments([]);
+        setPostDetailAd(null);
+        setPopularTags([]);
         setInteraction({
           likes: 0,
           bookmarks: 0,
@@ -254,8 +311,10 @@ export default function PostDetailPage() {
     }
   };
 
+  const authorDisplayName = post?.author.fullName?.trim() || 'Penulis';
+
   return (
-    <div className={`${inter.className} min-h-screen bg-white text-slate-800`}>
+    <div className="min-h-screen bg-white text-slate-800">
       <Navbar />
 
       <main className="py-8">
@@ -289,14 +348,17 @@ export default function PostDetailPage() {
                       day: 'numeric', month: 'long', year: 'numeric'
                     })}
                   </span>
+                  <span className="text-slate-600 font-semibold text-sm">
+                    👁 {formatViewCount(post.views)} views
+                  </span>
                 </div>
 
-                <h1 className={`${poppins.className} text-4xl lg:text-[2.8rem] font-bold text-slate-900 leading-tight mb-4`}>
+                <h1 className="text-4xl lg:text-[2.8rem] font-bold text-slate-900 leading-tight mb-4">
                   {post.title}
                 </h1>
 
                 <p className="text-sm text-slate-600 mb-4">
-                  Penulis <span className="font-semibold text-slate-900">{post.author.username}</span>
+                  Penulis <span className="font-semibold text-slate-900">{authorDisplayName}</span>
                 </p>
 
                 <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
@@ -351,7 +413,7 @@ export default function PostDetailPage() {
                   </div>
                 )}
 
-                <ArticleContentViewer content={post.content} className="mb-12" />
+                <ArticleContentViewer content={post.content} className="mb-12 font-article-content" />
 
                 <div className="bg-[#0644C0] text-white rounded-2xl p-8 md:p-10 text-center mb-12 shadow-lg">
                   <h3 className="text-2xl font-bold mb-2">Suka dengan konten ini?</h3>
@@ -422,20 +484,32 @@ export default function PostDetailPage() {
                 </section>
 
                 <div className="space-y-4">
-                  <div className="rounded-xl border border-slate-200 p-5">
-                    <p className="text-base font-bold text-slate-900 mb-1">Penulis</p>
-                    <p className="text-[1.05rem] font-semibold text-slate-900">{post.author.username}</p>
-                    <p className="text-sm text-slate-500">penulis</p>
-                  </div>
+                  <ArticleAuthorCard
+                    authorId={post.author.id}
+                    fullName={authorDisplayName}
+                    avatarUrl={post.author.avatarUrl}
+                  />
 
                   <div className="rounded-xl border border-slate-200 p-5">
                     <p className="text-base font-bold text-slate-900 mb-3">Label</p>
                     <div className="flex flex-wrap gap-2">
-                      {post.tags.map((tag) => (
-                        <span key={tag} className="rounded-full bg-blue-50 px-4 py-1.5 text-xs font-semibold text-[#0644C0]">
-                          {tag}
-                        </span>
-                      ))}
+                      {post.tags.map((tag) => {
+                        const slugValue = toTagSlug(tag);
+
+                        if (!slugValue) {
+                          return null;
+                        }
+
+                        return (
+                          <Link
+                            key={tag}
+                            href={`/tags/${slugValue}`}
+                            className="rounded-full bg-blue-50 px-4 py-1.5 text-xs font-semibold text-[#0644C0] transition-colors hover:bg-blue-100"
+                          >
+                            {tag}
+                          </Link>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -476,17 +550,42 @@ export default function PostDetailPage() {
                     </ol>
                   </div>
 
-                  <div className="w-full rounded-2xl overflow-hidden border border-slate-100 shadow-sm relative group cursor-pointer block">
-                    <div className="relative aspect-[4/3] w-full bg-slate-100">
-                      <img src="https://placehold.co/600x450/4A4A4A/FFFFFF?text=AD+SPACE" alt="Ad Banner" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  {postDetailAd ? (
+                    <div>
+                      <h3 className="text-base font-bold text-[#0644C0] uppercase tracking-wider mb-4 border-l-4 border-[#0644C0] pl-3">
+                        SPONSORED
+                      </h3>
+                      <AdsCard
+                        title={postDetailAd.title}
+                        description={postDetailAd.description ?? undefined}
+                        href={postDetailAd.redirectUrl}
+                        ctaLabel="Kunjungi"
+                        image={postDetailAd.image}
+                        openInNewTab
+                      />
                     </div>
-                    <div className="p-5 bg-white text-center">
-                      <h4 className="font-bold text-slate-900 mb-1">Mulai Iklankan Brand Anda</h4>
-                      <p className="text-xs text-slate-500 mb-3">Tingkatkan visibilitas bisnis dengan beriklan di platform kami.</p>
-                      <button className="w-full py-2.5 bg-[#0644C0] text-white text-sm font-semibold rounded-lg hover:bg-[#08399f] transition-colors">
-                        Pasang Iklan
-                      </button>
-                    </div>
+                  ) : null}
+
+                  <div>
+                    <h3 className="text-base font-bold text-[#0644C0] uppercase tracking-wider mb-4 border-l-4 border-[#0644C0] pl-3">
+                      TAG POPULER
+                    </h3>
+
+                    {popularTags.length > 0 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {popularTags.map((tag) => (
+                          <Link
+                            key={tag.id}
+                            href={`/tags/${tag.slug}`}
+                            className="rounded-full border border-[#0644C0]/20 bg-[#f3f7ff] px-3 py-1.5 text-xs font-semibold text-[#0644C0] transition-colors hover:bg-[#e8f0ff]"
+                          >
+                            #{tag.name}
+                          </Link>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-slate-500 italic">Belum ada tag populer.</p>
+                    )}
                   </div>
                 </div>
               </aside>

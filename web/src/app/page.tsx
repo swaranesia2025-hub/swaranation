@@ -1,4 +1,4 @@
-import { Inter, Poppins } from 'next/font/google';
+
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import CategoryExploreTabs from '@/components/blog/CategoryExploreTabs';
@@ -7,15 +7,14 @@ import PostCard from '@/components/blog/PostCard';
 import TrendingList from '@/components/blog/TrendingList';
 import Navbar from '@/components/layout/Navbar';
 import SiteFooter from '@/components/layout/SiteFooter';
-import { Button } from '@/components/ui/button';
+import NewsletterSubscribeSection from '@/components/newsletter/NewsletterSubscribeSection';
 import Container from '@/components/ui/Container';
-import { Input } from '@/components/ui/input';
 import { footerLinkGroups, socialLinks } from '@/data/site-config';
 import { mapPostPreview } from '@/lib/blog-mappers';
 import { getHomepageData } from '@/lib/api';
 
-const inter = Inter({ subsets: ['latin'] });
-const poppins = Poppins({ subsets: ['latin'], weight: ['500', '600', '700'] });
+
+
 
 export const revalidate = 60;
 
@@ -30,12 +29,12 @@ export default async function HomePage() {
 
   if (!homepageData) {
     return (
-      <div className={`${inter.className} min-h-screen bg-[#f4f7fb] text-slate-800`}>
+      <div className="min-h-screen bg-[#f4f7fb] text-slate-800">
         <Navbar />
         <main className="py-20">
           <Container>
             <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-              <h1 className={`${poppins.className} text-2xl text-slate-900`}>
+              <h1 className="text-2xl text-slate-900">
                 Memuat konten
               </h1>
               <p className="mt-2 text-sm text-slate-600">
@@ -137,7 +136,7 @@ export default async function HomePage() {
   ]);
 
   return (
-    <div className={`${inter.className} min-h-screen bg-[#f4f7fb] text-slate-800`}>
+    <div className="min-h-screen bg-[#f4f7fb] text-slate-800">
       <Navbar />
 
       <main>
@@ -148,7 +147,7 @@ export default async function HomePage() {
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0644C0]">
                 Jurnal Urgenz
               </p>
-              <h1 className={`${poppins.className} text-3xl leading-tight text-slate-900 sm:text-5xl`}>
+              <h1 className="text-3xl leading-tight text-slate-900 sm:text-5xl">
                 Bercerita dengan gaya modern untuk pembaca yang kritis.
               </h1>
               <p className="text-base leading-relaxed text-slate-600 sm:text-lg">
@@ -156,7 +155,7 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <FeaturedPost post={featuredPreview} headingClassName={poppins.className} />
+            <FeaturedPost post={featuredPreview} headingClassName="" />
           </Container>
         </section>
 
@@ -171,7 +170,7 @@ export default async function HomePage() {
                   <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white/70">
                     Radar Percakapan
                   </p>
-                  <h2 className={`${poppins.className} max-w-2xl text-2xl leading-tight text-white sm:text-3xl`}>
+                  <h2 className="max-w-2xl text-2xl leading-tight text-white sm:text-3xl">
                     Yang lagi ramai dibaca komunitas Urgenz saat ini.
                   </h2>
                   <p className="max-w-2xl text-sm leading-relaxed text-white/80 sm:text-base">
@@ -184,7 +183,7 @@ export default async function HomePage() {
                     <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-white/70">
                       Views 24 Jam
                     </p>
-                    <p className={`${poppins.className} mt-2 text-2xl text-white`}>
+                    <p className="mt-2 text-2xl text-white">
                       {formatCompactNumber(totalViews)}
                     </p>
                   </div>
@@ -193,7 +192,7 @@ export default async function HomePage() {
                     <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-white/70">
                       Engagement
                     </p>
-                    <p className={`${poppins.className} mt-2 text-2xl text-white`}>
+                    <p className="mt-2 text-2xl text-white">
                       {totalViews > 0
                         ? `${Math.round((totalInteractions / totalViews) * 100)}%`
                         : '0%'}
@@ -204,7 +203,7 @@ export default async function HomePage() {
                     <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-white/70">
                       Kategori Paling Aktif
                     </p>
-                    <p className={`${poppins.className} mt-2 text-2xl text-white`}>
+                    <p className="mt-2 text-2xl text-white">
                       {topCategory.name}
                     </p>
                     <p className="mt-1 text-xs text-white/70">
@@ -247,7 +246,7 @@ export default async function HomePage() {
               <div>
                 <div className="mb-6 flex items-end justify-between gap-4">
                   <div>
-                    <h2 className={`${poppins.className} text-2xl text-slate-900 sm:text-3xl`}>
+                    <h2 className="text-2xl text-slate-900 sm:text-3xl">
                       Artikel Terbaru
                     </h2>
                     <p className="mt-1 text-sm text-slate-500">
@@ -273,7 +272,7 @@ export default async function HomePage() {
         <section className="border-y border-slate-200 bg-white py-12 sm:py-14">
           <Container>
             <div className="space-y-5">
-              <h2 className={`${poppins.className} text-2xl text-slate-900 sm:text-3xl`}>
+              <h2 className="text-2xl text-slate-900 sm:text-3xl">
                 Jelajahi Kategori
               </h2>
               <CategoryExploreTabs categories={categories} articleLimit={6} />
@@ -281,41 +280,7 @@ export default async function HomePage() {
           </Container>
         </section>
 
-        <section className="bg-[#f4f7fb] py-14 sm:py-16">
-          <Container>
-            <div className="rounded-3xl border border-[#ccdaff] bg-gradient-to-r from-[#edf3ff] to-[#f8fbff] p-6 sm:p-8 lg:p-10">
-              <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center">
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0644C0]">
-                    Buletin
-                  </p>
-                  <h2 className={`${poppins.className} text-2xl text-slate-900 sm:text-3xl`}>
-                    Dapatkan sorotan mingguan langsung ke kontak masuk Anda.
-                  </h2>
-                  <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
-                    Cerita pilihan, tips praktis, dan diskusi yang sedang tren tanpa gangguan.
-                  </p>
-                </div>
-
-                <form className="flex flex-col gap-3 sm:flex-row">
-                  <Input
-                    id="newsletter-email"
-                    type="email"
-                    placeholder="Masukkan email Anda"
-                    className="h-11 flex-1 rounded-xl border-slate-300 bg-white px-4 text-sm text-slate-700"
-                  />
-                  <Button
-                    id="newsletter-submit"
-                    type="submit"
-                    className="h-11 rounded-xl bg-[#0644C0] px-5 text-sm font-semibold text-white hover:bg-[#0a3ca2]"
-                  >
-                    Mendaftar
-                  </Button>
-                </form>
-              </div>
-            </div>
-          </Container>
-        </section>
+        <NewsletterSubscribeSection />
       </main>
 
       <SiteFooter groups={footerLinkGroups} socialLinks={socialLinks} />

@@ -3,8 +3,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
-import { Bookmark, LayoutDashboard, LogOut, ShieldCheck, User } from 'lucide-react';
+import { useId, useMemo, useState } from 'react';
+import { Bookmark, LayoutDashboard, LogOut, PenSquare, ShieldCheck, User } from 'lucide-react';
 import Container from '@/components/ui/Container';
 import {
   DropdownMenu,
@@ -15,20 +15,25 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-  import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton } from '@/components/ui/skeleton';
 import { isSuperadmin } from '@/lib/roles';
 import { getRoleNavigationItems } from '@/lib/role-navigation';
+import { buildTagHref, extractTagSlugFromSearchInput } from '@/lib/tag-utils';
 import { useAuthStore } from '@/store/useAuthStore';
 
 export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
+  const searchHintId = useId();
   const { isAuthenticated, isLoading: isAuthLoading, user, openAuthModal, logout } = useAuthStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [searchInput, setSearchInput] = useState('');
 
   const allowAdminPanel = isAuthenticated && isSuperadmin(user?.role);
+  const isAuthorRole = isAuthenticated && String(user?.role ?? '').toUpperCase() === 'AUTHOR';
   const memberDashboardVisible = isAuthenticated && !allowAdminPanel;
+  const memberDashboardLabel = isAuthorRole ? 'Dashboard Author' : 'Dashboard';
 
   const primaryNavItems = useMemo(
     () =>
@@ -48,12 +53,29 @@ export default function Navbar() {
     return user.username.slice(0, 1).toUpperCase();
   }, [user?.username]);
 
-  const navLinkClass = (isActive: boolean) =>
-    `font-semibold transition-all ${
+  const navLinkClass = (isActive: boolean, itemId: string) => {
+    if (itemId === 'admin') {
+      return `rounded-full px-4 py-2 text-sm font-semibold transition-all ${
+        isActive
+          ? 'bg-gradient-to-r from-amber-200 via-yellow-100 to-amber-50 text-slate-900 shadow-[0_10px_24px_-14px_rgba(245,158,11,0.95)]'
+          : 'border border-amber-200/60 bg-amber-300/15 text-amber-100 hover:bg-amber-300/30'
+      }`;
+    }
+
+    if (itemId === 'dashboard' && isAuthorRole) {
+      return `rounded-full px-4 py-2 text-sm font-semibold transition-all ${
+        isActive
+          ? 'bg-white text-[#0644C0] shadow-[0_8px_20px_-10px_rgba(255,255,255,0.95)]'
+          : 'border border-cyan-200/55 bg-cyan-300/15 text-cyan-50 hover:bg-cyan-300/30'
+      }`;
+    }
+
+    return `font-semibold transition-all ${
       isActive
         ? 'border-b-[3px] border-white text-white'
         : 'text-white hover:text-gray-200'
     }`;
+  };
 
   const handleLogout = async () => {
     if (isLoggingOut) {
@@ -71,6 +93,30 @@ export default function Navbar() {
       setIsLoggingOut(false);
     }
   };
+
+  const handleSearchSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const formData = new FormData(event.currentTarget);
+    const search = String(formData.get('search') ?? '').trim();
+
+    if (!search) {
+      router.push('/articles');
+      return;
+    }
+
+    const tagSlug = extractTagSlugFromSearchInput(search);
+    if (tagSlug) {
+      router.push(buildTagHref(tagSlug));
+      return;
+    }
+
+    const params = new URLSearchParams({ search });
+    router.push(`/articles?${params.toString()}`);
+  };
+
+  const isHashtagSearch = searchInput.trim().startsWith('#');
+  const searchTagSlug = extractTagSlugFromSearchInput(searchInput);
 
   return (
     <header className="sticky top-0 z-50 bg-[#0644C0] text-white shadow-[0_10px_35px_-20px_rgba(2,6,23,0.65)]">
@@ -93,8 +139,12 @@ export default function Navbar() {
                 <Link
                   key={item.id}
                   href={item.href}
-                  className={navLinkClass(item.isActive)}
-                  style={{ paddingBottom: item.isActive ? '4px' : '0' }}
+                  className={navLinkClass(item.isActive, item.id)}
+                  style={
+                    item.id === 'admin' || (item.id === 'dashboard' && isAuthorRole)
+                      ? undefined
+                      : { paddingBottom: item.isActive ? '4px' : '0' }
+                  }
                 >
                   {item.label}
                 </Link>
@@ -103,23 +153,38 @@ export default function Navbar() {
           </div>
 
           <div className="hidden items-center gap-4 md:flex">
-            <form action="/articles" method="get" className="flex">
-              <input
-                name="search"
-                type="search"
-                placeholder="cari artikel..."
-                className="h-10 w-48 rounded-l-md border-0 bg-white px-4 text-sm text-gray-900 placeholder:text-gray-500 outline-none lg:w-56"
-              />
-              <button
-                type="submit"
-                className="flex h-10 w-12 items-center justify-center rounded-r-md border border-white bg-[#0644C0] text-white transition-colors hover:bg-[#053aa3]"
-                aria-label="Search"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="M20 20l-3.5-3.5" />
-                </svg>
-              </button>
+            <form action="/articles" method="get" className="relative" onSubmit={handleSearchSubmit}>
+              <div className="flex">
+                <input
+                  name="search"
+                  type="search"
+                  value={searchInput}
+                  onChange={(event) => setSearchInput(event.target.value)}
+                  aria-describedby={isHashtagSearch ? searchHintId : undefined}
+                  placeholder="cari judul, isi, atau #tag..."
+                  className="h-10 w-48 rounded-l-md border-0 bg-white px-4 text-sm text-gray-900 placeholder:text-gray-500 outline-none lg:w-56"
+                />
+                <button
+                  type="submit"
+                  className="flex h-10 w-12 items-center justify-center rounded-r-md border border-white bg-[#0644C0] text-white transition-colors hover:bg-[#053aa3]"
+                  aria-label="Search"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="M20 20l-3.5-3.5" />
+                  </svg>
+                </button>
+              </div>
+              {isHashtagSearch ? (
+                <p
+                  id={searchHintId}
+                  className="absolute left-0 top-full mt-1 rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-[#0644C0] shadow-sm"
+                >
+                  {searchTagSlug
+                    ? `Enter untuk buka halaman tag #${searchTagSlug}`
+                    : 'Tag tidak valid, gunakan huruf, angka, atau tanda -'}
+                </p>
+              ) : null}
             </form>
 
             <div className="flex items-center gap-2">
@@ -188,23 +253,33 @@ export default function Navbar() {
                   <DropdownMenuSeparator className="bg-slate-200" />
                   {allowAdminPanel ? (
                     <DropdownMenuItem
-                      className="focus:bg-slate-100 focus:text-slate-900"
+                      className="focus:bg-amber-50 focus:text-amber-900"
                       render={<Link href="/admin/authors" />}
                     >
                       <div className="flex w-full items-center gap-2">
-                        <ShieldCheck className="h-4 w-4 text-slate-500" />
-                        <span>Dashboard Superadmin</span>
+                        <ShieldCheck className="h-4 w-4 text-amber-600" />
+                        <span className="font-semibold text-amber-900">Dashboard Superadmin</span>
                       </div>
                     </DropdownMenuItem>
                   ) : null}
                   {memberDashboardVisible ? (
                     <DropdownMenuItem
-                      className="focus:bg-slate-100 focus:text-slate-900"
+                      className={
+                        isAuthorRole
+                          ? 'focus:bg-cyan-50 focus:text-cyan-900'
+                          : 'focus:bg-slate-100 focus:text-slate-900'
+                      }
                       render={<Link href="/dashboard" />}
                     >
                       <div className="flex w-full items-center gap-2">
-                        <LayoutDashboard className="h-4 w-4 text-slate-500" />
-                        <span>Dashboard</span>
+                        {isAuthorRole ? (
+                          <PenSquare className="h-4 w-4 text-cyan-700" />
+                        ) : (
+                          <LayoutDashboard className="h-4 w-4 text-slate-500" />
+                        )}
+                        <span className={isAuthorRole ? 'font-semibold text-cyan-900' : ''}>
+                          {memberDashboardLabel}
+                        </span>
                       </div>
                     </DropdownMenuItem>
                   ) : null}
@@ -287,7 +362,17 @@ export default function Navbar() {
                 key={item.id}
                 href={item.href}
                 className={`block rounded-lg px-3 py-2 text-sm font-semibold ${
-                  item.isActive ? 'bg-white/20 text-white' : 'text-blue-50'
+                  item.id === 'admin'
+                    ? item.isActive
+                      ? 'bg-amber-100 text-amber-950'
+                      : 'border border-amber-200/70 bg-amber-300/20 text-amber-100'
+                    : item.id === 'dashboard' && isAuthorRole
+                      ? item.isActive
+                        ? 'bg-white text-[#0644C0]'
+                        : 'border border-cyan-200/70 bg-cyan-300/20 text-cyan-50'
+                      : item.isActive
+                        ? 'bg-white/20 text-white'
+                        : 'text-blue-50'
                 }`}
                 onClick={() => setMenuOpen(false)}
               >

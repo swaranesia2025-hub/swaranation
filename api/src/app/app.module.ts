@@ -12,12 +12,16 @@ import { UploadModule } from '../upload/upload.module';
 import { AdminModule } from '../admin/admin.module';
 import { AccessTokenGuard } from '../auth/guards/access-token.guard';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { ScheduleModule } from '@nestjs/schedule';
 import { LoggingModule } from '../logging/logging.module';
 import { CategoryModule } from '../category/category.module';
 import { PostModule } from '../post/post.module';
+import { TagModule } from '../tag/tag.module';
 import { CommentModule } from '../comment/comment.module';
 import { InteractionModule } from '../interaction/interaction.module';
 import { AuthorModule } from '../author/author.module';
+import { AdsModule } from '../ads/ads.module';
+import { NewsletterModule } from '../newsletter/newsletter.module';
 
 function validateEnv(config: Record<string, unknown>) {
   const required = [
@@ -75,9 +79,13 @@ function validateEnv(config: Record<string, unknown>) {
     LoggingModule,
     CategoryModule,
     PostModule,
+    TagModule,
     CommentModule,
     InteractionModule,
     AuthorModule,
+    AdsModule,
+    NewsletterModule,
+    ScheduleModule.forRoot(),
     ThrottlerModule.forRoot([{
       ttl: 60000,
       limit: 10,

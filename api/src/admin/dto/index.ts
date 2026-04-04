@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  IsEmail,
   IsArray,
   IsBoolean,
   IsIn,
@@ -9,6 +10,7 @@ import {
   IsString,
   IsUUID,
   IsUrl,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -56,6 +58,30 @@ export class AdminPostQueryDto extends PaginationQueryDto {
 }
 
 export class UpdateUserRoleDto {
+  @IsIn(ADMIN_ROLES)
+  role!: AdminRoleValue;
+}
+
+export class AdminCreateUserDto {
+  @IsEmail({}, { message: 'Email tidak valid' })
+  email!: string;
+
+  @IsString()
+  @MinLength(3, { message: 'Username minimal 3 karakter' })
+  @MaxLength(30, { message: 'Username maksimal 30 karakter' })
+  @Matches(/^[a-zA-Z0-9_]+$/, {
+    message: 'Username hanya boleh mengandung huruf, angka, dan underscore',
+  })
+  username!: string;
+
+  @IsString()
+  @MinLength(8, { message: 'Password minimal 8 karakter' })
+  @MaxLength(100, { message: 'Password maksimal 100 karakter' })
+  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, {
+    message: 'Password harus mengandung huruf besar, huruf kecil, dan angka',
+  })
+  password!: string;
+
   @IsIn(ADMIN_ROLES)
   role!: AdminRoleValue;
 }

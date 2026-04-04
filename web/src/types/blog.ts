@@ -6,6 +6,8 @@ export type NavItem = {
 export type ApiAuthor = {
   id: string;
   username: string;
+  fullName: string | null;
+  avatarUrl: string | null;
 };
 
 export type ApiCategory = {
@@ -16,6 +18,113 @@ export type ApiCategory = {
   _count?: {
     posts: number;
   };
+};
+
+export type ApiTag = {
+  id: string;
+  name: string;
+  slug: string;
+  postCount: number;
+};
+
+export type ApiPopularTag = {
+  id: string;
+  name: string;
+  slug: string;
+  postCount: number;
+};
+
+export type ApiTagAnalyticsResponse = {
+  summary: {
+    totalTags: number;
+    totalTaggedArticles: number;
+    totalTagUsages: number;
+    mostPopularTag: ApiPopularTag | null;
+  };
+  topTags: ApiPopularTag[];
+  distribution: Array<
+    ApiPopularTag & {
+      usageSharePercent: number;
+    }
+  >;
+  growth: {
+    windowDays: number;
+    currentUsageCount: number;
+    previousUsageCount: number;
+    changePercent: number | null;
+    series: Array<{
+      date: string;
+      usageCount: number;
+    }>;
+  };
+};
+
+export type ApiAdPlacement = 'post_detail' | 'tag_page';
+
+export type ApiAd = {
+  id: string;
+  title: string;
+  image: string;
+  description: string | null;
+  redirectUrl: string;
+  placement: ApiAdPlacement;
+  isActive: boolean;
+  startDate: string | null;
+  endDate: string | null;
+  createdById?: string;
+  createdAt: string;
+  updatedAt: string;
+  createdBy?: {
+    id: string;
+    username: string;
+    email: string;
+  };
+};
+
+export type ApiAdListResponse = {
+  data: ApiAd[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+};
+
+export type NewsletterSubscriberStatus = 'pending' | 'subscribed' | 'unsubscribed';
+
+export type ApiNewsletterSubscriber = {
+  id: string;
+  email: string;
+  status: NewsletterSubscriberStatus;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ApiNewsletterSubscriberListResponse = {
+  data: ApiNewsletterSubscriber[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+};
+
+export type ApiNewsletterStats = {
+  total: number;
+  pending: number;
+  subscribed: number;
+  unsubscribed: number;
+};
+
+export type ApiNewsletterArticleOption = {
+  id: string;
+  title: string;
+  slug: string;
+  publishedAt: string | null;
+  createdAt: string;
+  excerpt: string;
 };
 
 export type ApiPost = {
@@ -42,6 +151,17 @@ export type ApiPost = {
 };
 
 export type ApiPostListResponse = {
+  data: ApiPost[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+};
+
+export type ApiTagPostListResponse = {
+  tag: ApiTag;
   data: ApiPost[];
   meta: {
     page: number;
@@ -90,6 +210,7 @@ export type ArticleQueryParams = {
   limit?: number;
   search?: string;
   category?: string;
+  tag?: string;
   sort?: ArticleSort;
   date?: string;
 };

@@ -5,6 +5,13 @@ const USERNAME_PATTERN = /^[a-zA-Z0-9_]+$/;
 export class UpdateProfileDto {
   @IsOptional()
   @IsString()
+  @Matches(/\S/, { message: 'Nama lengkap tidak boleh kosong' })
+  @MinLength(3, { message: 'Nama lengkap minimal 3 karakter' })
+  @MaxLength(120, { message: 'Nama lengkap maksimal 120 karakter' })
+  fullName?: string;
+
+  @IsOptional()
+  @IsString()
   @MinLength(3, { message: 'Username minimal 3 karakter' })
   @MaxLength(30, { message: 'Username maksimal 30 karakter' })
   @Matches(USERNAME_PATTERN, {

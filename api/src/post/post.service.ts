@@ -3,9 +3,13 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  OnModuleDestroy,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
+import { ConfigService } from '@nestjs/config';
+import { createHash } from 'crypto';
+import IORedis from 'ioredis';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePostDto, ListPostQueryDto } from './dto/create-post.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
@@ -22,7 +26,7 @@ const postInclude = {
       id: true,
       username: true,
       role: true,
-      profile: { select: { avatarUrl: true } },
+      profile: { select: { fullName: true, avatarUrl: true } },
     },
   },
   postCategories: {
@@ -30,6 +34,16 @@ const postInclude = {
       category: {
         select: {
           id: true,
+          name: true,
+          slug: true,
+        },
+      },
+    },
+  },
+  postTags: {
+    include: {
+      tag: {
+        select: {
           name: true,
           slug: true,
         },
@@ -45,7 +59,6 @@ const postListSelect = {
   slug: true,
   content: true,
   thumbnailUrl: true,
-  tags: true,
   views: true,
   isFeatured: true,
   status: true,
@@ -55,6 +68,7 @@ const postListSelect = {
     select: {
       id: true,
       username: true,
+      profile: { select: { fullName: true, avatarUrl: true } },
     },
   },
   postCategories: {
@@ -62,6 +76,16 @@ const postListSelect = {
       category: {
         select: {
           id: true,
+          name: true,
+          slug: true,
+        },
+      },
+    },
+  },
+  postTags: {
+    include: {
+      tag: {
+        select: {
           name: true,
           slug: true,
         },
@@ -84,9 +108,67 @@ type PostActorContext = {
   role: Role | string;
 };
 
+type TrackViewInput = {
+  userId?: string | null;
+  ipAddress: string;
+  userAgent?: string | null;
+};
+
+type TrackViewResult = {
+  counted: boolean;
+  views: number;
+  cooldownSeconds: number;
+  reason?: 'cooldown' | 'bot_filtered';
+};
+
+type PostViewStatsRow = {
+  postId: string;
+  uniqueViews: bigint | number;
+  viewEvents: bigint | number;
+};
+
+const DEFAULT_VIEW_COOLDOWN_SECONDS = 20 * 60;
+const MIN_VIEW_COOLDOWN_SECONDS = 60;
+const MAX_VIEW_COOLDOWN_SECONDS = 2 * 60 * 60;
+const VIEW_COOLDOWN_MEMORY_MAX_KEYS = 50_000;
+
 @Injectable()
-export class PostService {
-  constructor(private readonly prisma: PrismaService) {}
+export class PostService implements OnModuleDestroy {
+  private readonly viewCooldownSeconds: number;
+  private readonly redisClient: IORedis | null;
+  private readonly inMemoryViewCooldown = new Map<string, number>();
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly configService: ConfigService,
+  ) {
+    this.viewCooldownSeconds = this.resolveViewCooldownSeconds();
+
+    const redisUrl =
+      (this.configService.get<string>('VIEWS_REDIS_URL') ??
+        this.configService.get<string>('REDIS_URL') ??
+        '').trim();
+
+    this.redisClient = redisUrl
+      ? new IORedis(redisUrl, {
+          maxRetriesPerRequest: null,
+          enableReadyCheck: false,
+          lazyConnect: true,
+        })
+      : null;
+  }
+
+  async onModuleDestroy() {
+    if (!this.redisClient) {
+      return;
+    }
+
+    try {
+      await this.redisClient.quit();
+    } catch {
+      this.redisClient.disconnect();
+    }
+  }
 
   async findPublic(query: ListPostQueryDto) {
     return this.findWithFilter(query, true);
@@ -98,6 +180,49 @@ export class PostService {
 
   async findPublicArticles(query: ListPostQueryDto) {
     return this.findArticleCards(query);
+  }
+
+  async findTagBySlug(slug: string) {
+    const normalizedSlug = this.normalizeTagSlug(slug);
+
+    if (!normalizedSlug) {
+      throw new NotFoundException('Tag not found');
+    }
+
+    const tag = await this.prisma.tag.findUnique({
+      where: { slug: normalizedSlug },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        _count: {
+          select: {
+            postTags: true,
+          },
+        },
+      },
+    });
+
+    if (!tag) {
+      throw new NotFoundException('Tag not found');
+    }
+
+    return {
+      id: tag.id,
+      name: tag.name,
+      slug: tag.slug,
+      postCount: tag._count.postTags,
+    };
+  }
+
+  async findPublicArticlesByTagSlug(slug: string, query: ListPostQueryDto) {
+    const tag = await this.findTagBySlug(slug);
+    const listing = await this.findArticleCards(query, tag.slug);
+
+    return {
+      tag,
+      ...listing,
+    };
   }
 
   async findFeatured() {
@@ -141,27 +266,104 @@ export class PostService {
   }
 
   async findBySlug(slug: string) {
-    return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.post.updateMany({
-        where: { slug, status: 'PUBLISHED' },
-        data: { views: { increment: 1 } },
-      });
-
-      if (updated.count === 0) {
-        throw new NotFoundException('Post not found');
-      }
-
-      const post = await tx.post.findFirst({
-        where: { slug, status: 'PUBLISHED' },
-        include: postInclude,
-      });
-
-      if (!post) {
-        throw new NotFoundException('Post not found');
-      }
-
-      return this.mapPostRecord(post);
+    const post = await this.prisma.post.findFirst({
+      where: { slug, status: 'PUBLISHED' },
+      include: postInclude,
     });
+
+    if (!post) {
+      throw new NotFoundException('Post not found');
+    }
+
+    return this.mapPostRecord(post);
+  }
+
+  async trackArticleView(postId: string, input: TrackViewInput): Promise<TrackViewResult> {
+    const post = await this.prisma.post.findFirst({
+      where: {
+        id: postId,
+        status: 'PUBLISHED',
+      },
+      select: {
+        id: true,
+        views: true,
+      },
+    });
+
+    if (!post) {
+      throw new NotFoundException('Post not found');
+    }
+
+    if (this.isBotUserAgent(input.userAgent)) {
+      return {
+        counted: false,
+        views: post.views,
+        cooldownSeconds: this.viewCooldownSeconds,
+        reason: 'bot_filtered',
+      };
+    }
+
+    const { ipHash, userAgentHash, fingerprintHash } = this.buildViewIdentity(postId, input);
+    const cooldownKey = `post:view:${postId}:${fingerprintHash}`;
+    const acquired = await this.tryAcquireViewCooldown(cooldownKey);
+
+    if (!acquired) {
+      const latest = await this.prisma.post.findUnique({
+        where: { id: postId },
+        select: { views: true },
+      });
+
+      return {
+        counted: false,
+        views: latest?.views ?? post.views,
+        cooldownSeconds: this.viewCooldownSeconds,
+        reason: 'cooldown',
+      };
+    }
+
+    try {
+      const nextViews = await this.prisma.$transaction(async (tx) => {
+        const updated = await tx.post.updateMany({
+          where: {
+            id: postId,
+            status: 'PUBLISHED',
+          },
+          data: {
+            views: { increment: 1 },
+          },
+        });
+
+        if (updated.count === 0) {
+          throw new NotFoundException('Post not found');
+        }
+
+        await tx.articleView.create({
+          data: {
+            postId,
+            userId: input.userId ?? null,
+            ipHash,
+            userAgentHash,
+            fingerprintHash,
+          },
+        });
+
+        const latest = await tx.post.findUnique({
+          where: { id: postId },
+          select: { views: true },
+        });
+
+        return latest?.views ?? post.views + 1;
+      });
+
+      return {
+        counted: true,
+        views: nextViews,
+        cooldownSeconds: this.viewCooldownSeconds,
+      };
+    } catch (error) {
+      await this.releaseViewCooldown(cooldownKey);
+      throw error;
+    }
   }
 
   async checkSlugAvailability(value: string, excludedPostId?: string) {
@@ -191,16 +393,18 @@ export class PostService {
 
     const title = sanitizePlainText(dto.title, 180);
     const content = sanitizeRichText(dto.content);
+    const normalizedTags = this.normalizeTags(dto.tags);
+    const actorIsSuperadmin = isSuperadmin(actorRole);
 
     if (!content || content.length < 20) {
       throw new BadRequestException('Post content is too short after sanitization');
     }
 
-    const status = dto.status ?? 'DRAFT';
+    const status = actorIsSuperadmin ? (dto.status ?? 'DRAFT') : 'DRAFT';
     const slug = await this.resolvePostSlug(dto.slug ?? title);
     const isFeatured = dto.isFeatured === true;
 
-    if (isFeatured && !isSuperadmin(actorRole)) {
+    if (isFeatured && !actorIsSuperadmin) {
       throw new ForbiddenException('Only SUPERADMIN can mark featured posts');
     }
 
@@ -215,12 +419,14 @@ export class PostService {
         content,
         thumbnailUrl: dto.thumbnailUrl,
         authorId,
-        tags: this.normalizeTags(dto.tags),
         status,
         isFeatured,
         publishedAt: status === 'PUBLISHED' ? new Date() : null,
         postCategories: {
           create: [{ categoryId: dto.categoryId }],
+        },
+        postTags: {
+          create: this.buildPostTagCreateInput(normalizedTags),
         },
       },
       include: postInclude,
@@ -246,13 +452,18 @@ export class PostService {
     }
 
     this.assertCanManagePost(actor, existing.authorId);
+    const actorIsSuperadmin = isSuperadmin(actor.role);
 
     if (dto.categoryId) {
       await this.ensureCategoryExists(dto.categoryId);
     }
 
-    if (dto.isFeatured !== undefined && !isSuperadmin(actor.role)) {
+    if (dto.isFeatured !== undefined && !actorIsSuperadmin) {
       throw new ForbiddenException('Only SUPERADMIN can change featured status');
+    }
+
+    if (!actorIsSuperadmin && dto.status === 'PUBLISHED') {
+      throw new ForbiddenException('AUTHOR cannot publish posts');
     }
 
     if (dto.isFeatured === true && !existing.isFeatured) {
@@ -289,11 +500,15 @@ export class PostService {
       };
     }
 
-    if (dto.tags) {
-      data.tags = this.normalizeTags(dto.tags);
+    if (dto.tags !== undefined) {
+      const normalizedTags = this.normalizeTags(dto.tags);
+      data.postTags = {
+        deleteMany: {},
+        create: this.buildPostTagCreateInput(normalizedTags),
+      };
     }
 
-    if (dto.status) {
+    if (dto.status && actorIsSuperadmin) {
       data.status = dto.status;
       if (dto.status === 'PUBLISHED' && existing.status !== 'PUBLISHED') {
         data.publishedAt = new Date();
@@ -307,6 +522,11 @@ export class PostService {
       data.isFeatured = dto.isFeatured;
     }
 
+    if (!actorIsSuperadmin) {
+      data.status = 'DRAFT';
+      data.publishedAt = null;
+    }
+
     const updated = await this.prisma.post.update({
       where: { id },
       data,
@@ -317,26 +537,32 @@ export class PostService {
   }
 
   async remove(id: string, actor: PostActorContext) {
+    if (!isSuperadmin(actor.role)) {
+      throw new ForbiddenException('Only SUPERADMIN can delete posts');
+    }
+
     const exists = await this.prisma.post.findUnique({
       where: { id },
-      select: { id: true, authorId: true },
+      select: { id: true },
     });
 
     if (!exists) {
       throw new NotFoundException('Post not found');
     }
 
-    this.assertCanManagePost(actor, exists.authorId);
-
     await this.prisma.post.delete({ where: { id } });
     return { message: 'Post deleted successfully' };
   }
 
-  private async findWithFilter(query: ListPostQueryDto, onlyPublished: boolean) {
+  private async findWithFilter(
+    query: ListPostQueryDto,
+    onlyPublished: boolean,
+    forcedTagSlug?: string,
+  ) {
     const page = Math.max(1, Number(query.page ?? 1));
     const limit = Math.min(30, Math.max(1, Number(query.limit ?? 10)));
     const skip = (page - 1) * limit;
-    const where = this.buildWhereFilter(query, onlyPublished);
+    const where = this.buildWhereFilter(query, onlyPublished, forcedTagSlug);
     const orderBy = this.buildOrderBy(query.sort);
 
     const [data, total] = await Promise.all([
@@ -350,8 +576,44 @@ export class PostService {
       this.prisma.post.count({ where }),
     ]);
 
+    let mappedData = data.map((post) => this.mapPostRecord(post));
+
+    if (!onlyPublished && mappedData.length > 0) {
+      const postIds = data.map((post) => post.id);
+
+      const viewStatsRows = await this.prisma.$queryRaw<PostViewStatsRow[]>`
+        SELECT
+          "postId",
+          COUNT(DISTINCT "fingerprintHash")::bigint AS "uniqueViews",
+          COUNT(*)::bigint AS "viewEvents"
+        FROM "article_views"
+        WHERE "postId" IN (${Prisma.join(postIds)})
+        GROUP BY "postId"
+      `;
+
+      const viewStatsByPostId = new Map(
+        viewStatsRows.map((row) => [
+          row.postId,
+          {
+            uniqueViews: Number(row.uniqueViews),
+            viewEvents: Number(row.viewEvents),
+          },
+        ]),
+      );
+
+      mappedData = mappedData.map((post) => {
+        const stats = viewStatsByPostId.get(post.id);
+
+        return {
+          ...post,
+          uniqueViews: stats?.uniqueViews ?? 0,
+          viewEvents: stats?.viewEvents ?? 0,
+        };
+      });
+    }
+
     return {
-      data: data.map((post) => this.mapPostRecord(post)),
+      data: mappedData,
       meta: {
         page,
         limit,
@@ -361,11 +623,11 @@ export class PostService {
     };
   }
 
-  private async findArticleCards(query: ListPostQueryDto) {
+  private async findArticleCards(query: ListPostQueryDto, forcedTagSlug?: string) {
     const page = Math.max(1, Number(query.page ?? 1));
     const limit = Math.min(30, Math.max(1, Number(query.limit ?? 10)));
     const skip = (page - 1) * limit;
-    const where = this.buildWhereFilter(query, true);
+    const where = this.buildWhereFilter(query, true, forcedTagSlug);
     const orderBy = this.buildOrderBy(query.sort);
 
     const [data, total] = await Promise.all([
@@ -390,7 +652,11 @@ export class PostService {
     };
   }
 
-  private buildWhereFilter(query: ListPostQueryDto, onlyPublished: boolean) {
+  private buildWhereFilter(
+    query: ListPostQueryDto,
+    onlyPublished: boolean,
+    forcedTagSlug?: string,
+  ) {
     const where: Prisma.PostWhereInput = {};
 
     if (onlyPublished) {
@@ -401,9 +667,28 @@ export class PostService {
 
     if (query.search?.trim()) {
       const q = query.search.trim();
+      const qSlug = this.normalizeTagSlug(q);
+      const tagOr: Prisma.TagWhereInput[] = [
+        { name: { contains: q, mode: 'insensitive' } },
+      ];
+
+      if (qSlug) {
+        tagOr.push({ slug: qSlug });
+        tagOr.push({ slug: { contains: qSlug, mode: 'insensitive' } });
+      }
+
       where.OR = [
         { title: { contains: q, mode: 'insensitive' } },
         { content: { contains: q, mode: 'insensitive' } },
+        {
+          postTags: {
+            some: {
+              tag: {
+                OR: tagOr,
+              },
+            },
+          },
+        },
       ];
     }
 
@@ -418,17 +703,23 @@ export class PostService {
       };
     }
 
-    if (query.tag?.trim()) {
-      where.tags = { has: query.tag.trim().toLowerCase() };
+    const requestedTagSlug = forcedTagSlug ?? this.normalizeTagSlug(query.tag);
+    if (requestedTagSlug) {
+      where.postTags = {
+        some: {
+          tag: {
+            slug: requestedTagSlug,
+          },
+        },
+      };
     }
 
     const selectedDate = this.parseDateFilter(query.date);
     if (selectedDate) {
-      const nextDate = new Date(selectedDate);
-      nextDate.setUTCDate(nextDate.getUTCDate() + 1);
+      const [start, nextDate] = selectedDate;
 
       where.publishedAt = {
-        gte: selectedDate,
+        gte: start,
         lt: nextDate,
       };
     }
@@ -458,19 +749,63 @@ export class PostService {
     ] satisfies Prisma.PostOrderByWithRelationInput[];
   }
 
-  private normalizeTags(tags: string[] | undefined): string[] {
+  private normalizeTags(
+    tags: string[] | undefined,
+  ): Array<{ name: string; slug: string }> {
     if (!tags || tags.length === 0) {
       return [];
     }
 
-    const normalized = tags
-      .map((tag) => sanitizePlainText(tag, 30).toLowerCase())
-      .filter(Boolean);
+    const unique = new Map<string, { name: string; slug: string }>();
 
-    return [...new Set(normalized)].slice(0, 12);
+    for (const rawTag of tags) {
+      const name = sanitizePlainText(rawTag, 30)
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      if (!name) {
+        continue;
+      }
+
+      const slug = slugify(name);
+      if (!slug || unique.has(slug)) {
+        continue;
+      }
+
+      unique.set(slug, { name, slug });
+
+      if (unique.size >= 12) {
+        break;
+      }
+    }
+
+    return [...unique.values()];
   }
 
-  private parseDateFilter(value?: string): Date | null {
+  private buildPostTagCreateInput(tags: Array<{ name: string; slug: string }>) {
+    return tags.map((tag) => ({
+      tag: {
+        connectOrCreate: {
+          where: { slug: tag.slug },
+          create: {
+            name: tag.name,
+            slug: tag.slug,
+          },
+        },
+      },
+    }));
+  }
+
+  private normalizeTagSlug(value?: string): string {
+    if (!value) {
+      return '';
+    }
+
+    return slugify(sanitizePlainText(value, 60));
+  }
+
+  private parseDateOnly(value?: string): Date | null {
     if (!value) {
       return null;
     }
@@ -491,6 +826,32 @@ export class PostService {
       parsed.getUTCDate() === day;
 
     return isValidDate ? parsed : null;
+  }
+
+  private parseDateFilter(value?: string): [Date, Date] | null {
+    if (!value) {
+      return null;
+    }
+
+    const parts = value.trim().split(',');
+    
+    if (parts.length === 1) {
+      const dt = this.parseDateOnly(parts[0]);
+      if (!dt) return null;
+      const nextDate = new Date(dt);
+      nextDate.setUTCDate(nextDate.getUTCDate() + 1);
+      return [dt, nextDate];
+    } else if (parts.length === 2) {
+      const start = this.parseDateOnly(parts[0]);
+      const end = this.parseDateOnly(parts[1]);
+      if (!start || !end) return null;
+      
+      const nextDate = new Date(end);
+      nextDate.setUTCDate(nextDate.getUTCDate() + 1);
+      return [start, nextDate];
+    }
+
+    return null;
   }
 
   private assertCanManagePost(actor: PostActorContext, ownerId: string) {
@@ -558,12 +919,20 @@ export class PostService {
   }
 
   private mapPostRecord(post: PostWithRelations) {
-    const { postCategories, ...rest } = post;
+    const { postCategories, postTags, ...rest } = post;
     const categories = postCategories.map((entry) => entry.category);
     const category = categories[0] ?? null;
+    const tags = postTags.map((entry) => entry.tag.name).sort((a, b) => a.localeCompare(b));
+    const { profile, ...author } = rest.author;
 
     return {
       ...rest,
+      tags,
+      author: {
+        ...author,
+        fullName: profile?.fullName?.trim() || author.username,
+        avatarUrl: profile?.avatarUrl ?? null,
+      },
       categories,
       category,
       excerpt: this.buildExcerpt(post.content),
@@ -571,12 +940,20 @@ export class PostService {
   }
 
   private mapPostListRecord(post: PostListRecord) {
-    const { postCategories, content, ...rest } = post;
+    const { postCategories, postTags, content, ...rest } = post;
     const categories = postCategories.map((entry) => entry.category);
     const category = categories[0] ?? null;
+    const tags = postTags.map((entry) => entry.tag.name).sort((a, b) => a.localeCompare(b));
+    const { profile, ...author } = rest.author;
 
     return {
       ...rest,
+      tags,
+      author: {
+        ...author,
+        fullName: profile?.fullName?.trim() || author.username,
+        avatarUrl: profile?.avatarUrl ?? null,
+      },
       categories,
       category,
       excerpt: this.buildExcerpt(content),
@@ -594,5 +971,145 @@ export class PostService {
     }
 
     return `${plain.slice(0, maxLength).trimEnd()}...`;
+  }
+
+  private resolveViewCooldownSeconds() {
+    const raw = Number(this.configService.get<string>('POST_VIEW_COOLDOWN_SECONDS') ?? '');
+
+    if (!Number.isFinite(raw) || raw <= 0) {
+      return DEFAULT_VIEW_COOLDOWN_SECONDS;
+    }
+
+    return Math.min(
+      MAX_VIEW_COOLDOWN_SECONDS,
+      Math.max(MIN_VIEW_COOLDOWN_SECONDS, Math.floor(raw)),
+    );
+  }
+
+  private normalizeIpAddress(ipAddress: string) {
+    const raw = String(ipAddress ?? '').trim().toLowerCase();
+    if (!raw) {
+      return 'unknown';
+    }
+
+    return raw.replace(/^::ffff:/, '');
+  }
+
+  private normalizeUserAgent(userAgent?: string | null) {
+    if (!userAgent) {
+      return null;
+    }
+
+    const normalized = userAgent.trim().toLowerCase().slice(0, 512);
+    return normalized || null;
+  }
+
+  private hashValue(value: string) {
+    return createHash('sha256').update(value).digest('hex');
+  }
+
+  private isBotUserAgent(userAgent?: string | null) {
+    const normalized = this.normalizeUserAgent(userAgent);
+    if (!normalized) {
+      return false;
+    }
+
+    return /(bot|crawler|spider|headless|preview|facebookexternalhit|slurp|lighthouse|monitor)/i.test(
+      normalized,
+    );
+  }
+
+  private buildViewIdentity(postId: string, input: TrackViewInput) {
+    const normalizedIp = this.normalizeIpAddress(input.ipAddress);
+    const normalizedUserAgent = this.normalizeUserAgent(input.userAgent);
+    const normalizedUserId = String(input.userId ?? '').trim() || null;
+
+    const ipHash = this.hashValue(normalizedIp);
+    const userAgentHash = normalizedUserAgent ? this.hashValue(normalizedUserAgent) : null;
+    const actorFingerprint = normalizedUserId ? `u:${normalizedUserId}` : `g:${ipHash}`;
+
+    const fingerprintHash = this.hashValue(
+      [postId, actorFingerprint, ipHash, userAgentHash ?? 'ua:na'].join('|'),
+    );
+
+    return {
+      ipHash,
+      userAgentHash,
+      fingerprintHash,
+    };
+  }
+
+  private cleanupViewCooldownMemory() {
+    if (this.inMemoryViewCooldown.size <= VIEW_COOLDOWN_MEMORY_MAX_KEYS) {
+      return;
+    }
+
+    const now = Date.now();
+    for (const [key, expiresAt] of this.inMemoryViewCooldown.entries()) {
+      if (expiresAt <= now) {
+        this.inMemoryViewCooldown.delete(key);
+      }
+    }
+
+    if (this.inMemoryViewCooldown.size <= VIEW_COOLDOWN_MEMORY_MAX_KEYS) {
+      return;
+    }
+
+    let removed = 0;
+    for (const key of this.inMemoryViewCooldown.keys()) {
+      this.inMemoryViewCooldown.delete(key);
+      removed += 1;
+
+      if (this.inMemoryViewCooldown.size <= VIEW_COOLDOWN_MEMORY_MAX_KEYS || removed >= 2000) {
+        break;
+      }
+    }
+  }
+
+  private async tryAcquireViewCooldown(cooldownKey: string) {
+    if (this.redisClient) {
+      try {
+        const result = await this.redisClient.set(
+          cooldownKey,
+          '1',
+          'EX',
+          this.viewCooldownSeconds,
+          'NX',
+        );
+
+        if (result === 'OK') {
+          return true;
+        }
+
+        if (result === null) {
+          return false;
+        }
+      } catch {
+        // Fallback to memory cache when Redis is unavailable.
+      }
+    }
+
+    const now = Date.now();
+    const currentExpiry = this.inMemoryViewCooldown.get(cooldownKey);
+
+    if (currentExpiry && currentExpiry > now) {
+      return false;
+    }
+
+    this.inMemoryViewCooldown.set(cooldownKey, now + this.viewCooldownSeconds * 1000);
+    this.cleanupViewCooldownMemory();
+    return true;
+  }
+
+  private async releaseViewCooldown(cooldownKey: string) {
+    if (this.redisClient) {
+      try {
+        await this.redisClient.del(cooldownKey);
+      } catch {
+        // Ignore cleanup errors.
+      }
+    }
+
+    this.inMemoryViewCooldown.delete(cooldownKey);
   }
 }

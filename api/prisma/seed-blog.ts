@@ -24,6 +24,23 @@ const slugify = (value: string) =>
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');
 
+const toTagRelationCreateInput = (tags: string[]) =>
+  tags
+    .map((raw) => raw.toLowerCase().replace(/_/g, ' ').trim())
+    .map((name) => ({ name, slug: slugify(name) }))
+    .filter((tag) => Boolean(tag.name) && Boolean(tag.slug))
+    .map((tag) => ({
+      tag: {
+        connectOrCreate: {
+          where: { slug: tag.slug },
+          create: {
+            name: tag.name,
+            slug: tag.slug,
+          },
+        },
+      },
+    }));
+
 type SeedPost = {
   title: string;
   excerpt: string;
@@ -308,7 +325,6 @@ async function main() {
         title: item.title,
         content,
         thumbnailUrl: item.thumbnailUrl,
-        tags: item.tags,
         status: 'PUBLISHED',
         publishedAt: item.publishedAt,
         authorId,
@@ -318,13 +334,16 @@ async function main() {
           deleteMany: {},
           create: categoryIds.map((categoryId) => ({ categoryId })),
         },
+        postTags: {
+          deleteMany: {},
+          create: toTagRelationCreateInput(item.tags),
+        },
       },
       create: {
         title: item.title,
         slug,
         content,
         thumbnailUrl: item.thumbnailUrl,
-        tags: item.tags,
         status: 'PUBLISHED',
         publishedAt: item.publishedAt,
         authorId,
@@ -332,6 +351,9 @@ async function main() {
         isFeatured: item.isFeatured === true,
         postCategories: {
           create: categoryIds.map((categoryId) => ({ categoryId })),
+        },
+        postTags: {
+          create: toTagRelationCreateInput(item.tags),
         },
       },
     });

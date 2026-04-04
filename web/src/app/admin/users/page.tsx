@@ -1,5 +1,6 @@
 'use client';
 
+import type { AxiosError } from 'axios';
 import { FormEvent, useEffect, useState } from 'react';
 import api from '@/lib/api';
 
@@ -32,6 +33,33 @@ type PaginatedResponse<T> = {
   };
 };
 
+type ActionNotice = {
+  type: 'success' | 'error';
+  message: string;
+};
+
+type CreateUserForm = {
+  username: string;
+  email: string;
+  password: string;
+  role: RoleValue;
+};
+
+function mapAxiosMessage(error: unknown): string {
+  const axiosError = error as AxiosError<{ message?: string | string[] }>;
+  const payloadMessage = axiosError.response?.data?.message;
+
+  if (Array.isArray(payloadMessage) && payloadMessage.length > 0) {
+    return payloadMessage[0];
+  }
+
+  if (typeof payloadMessage === 'string' && payloadMessage.trim()) {
+    return payloadMessage;
+  }
+
+  return 'Terjadi kesalahan. Silakan coba lagi.';
+}
+
 const ROLES: RoleValue[] = ['USER', 'AUTHOR', 'SUPERADMIN'];
 
 export default function AdminUsersPage() {
@@ -41,6 +69,26 @@ export default function AdminUsersPage() {
   const [search, setSearch] = useState('');
   const [role, setRole] = useState<RoleValue | ''>('');
   const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+  const [notice, setNotice] = useState<ActionNotice | null>(null);
+  const [createForm, setCreateForm] = useState<CreateUserForm>({
+    username: '',
+    email: '',
+    password: '',
+    role: 'USER',
+  });
+
+  useEffect(() => {
+    if (!notice) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setNotice(null);
+    }, 4200);
+
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   const load = async (nextPage = page) => {
     setLoading(true);
@@ -56,6 +104,11 @@ export default function AdminUsersPage() {
       setItems(res.data.data);
       setMeta(res.data.meta);
       setPage(res.data.meta.page);
+    } catch (error) {
+      setNotice({
+        type: 'error',
+        message: mapAxiosMessage(error),
+      });
     } finally {
       setLoading(false);
     }
@@ -70,28 +123,165 @@ export default function AdminUsersPage() {
     void load(1);
   };
 
+  const handleCreateUser = async (e: FormEvent) => {
+    e.preventDefault();
+
+    setCreating(true);
+    try {
+      await api.post('/admin/users', {
+        username: createForm.username.trim(),
+        email: createForm.email.trim(),
+        password: createForm.password,
+        role: createForm.role,
+      });
+
+      setCreateForm((current) => ({
+        ...current,
+        username: '',
+        email: '',
+        password: '',
+      }));
+
+      setNotice({
+        type: 'success',
+        message: 'User baru berhasil dibuat.',
+      });
+
+      await load(1);
+    } catch (error) {
+      setNotice({
+        type: 'error',
+        message: mapAxiosMessage(error),
+      });
+    } finally {
+      setCreating(false);
+    }
+  };
+
   const handleUpdateRole = async (id: string, nextRole: RoleValue) => {
-    await api.patch(`/admin/users/${id}/role`, { role: nextRole });
-    await load(page);
+    try {
+      await api.patch(`/admin/users/${id}/role`, { role: nextRole });
+      setNotice({
+        type: 'success',
+        message: 'Role user berhasil diperbarui.',
+      });
+      await load(page);
+    } catch (error) {
+      setNotice({
+        type: 'error',
+        message: mapAxiosMessage(error),
+      });
+    }
   };
 
   const handleBanToggle = async (user: AdminUser) => {
-    if (user.isBanned) {
-      await api.patch(`/admin/users/${user.id}/unban`);
-    } else {
-      await api.patch(`/admin/users/${user.id}/ban`, {
-        reason: 'Banned by superadmin',
+    try {
+      if (user.isBanned) {
+        await api.patch(`/admin/users/${user.id}/unban`);
+        setNotice({
+          type: 'success',
+          message: `User ${user.username} berhasil di-unban.`,
+        });
+      } else {
+        await api.patch(`/admin/users/${user.id}/ban`, {
+          reason: 'Banned by superadmin',
+        });
+        setNotice({
+          type: 'success',
+          message: `User ${user.username} berhasil di-ban.`,
+        });
+      }
+
+      await load(page);
+    } catch (error) {
+      setNotice({
+        type: 'error',
+        message: mapAxiosMessage(error),
       });
     }
-    await load(page);
   };
 
   return (
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-black text-neutral-900 dark:text-white">User Management</h1>
-        <p className="text-sm text-neutral-500 mt-1">Kelola role dan status pengguna.</p>
+        <p className="text-sm text-neutral-500 mt-1">Kelola akun, role, dan status pengguna.</p>
       </div>
+
+      {notice ? (
+        <div
+          className={`rounded-lg border px-3 py-2 text-sm ${
+            notice.type === 'success'
+              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600'
+              : 'border-red-500/30 bg-red-500/10 text-red-500'
+          }`}
+        >
+          {notice.message}
+        </div>
+      ) : null}
+
+      <form
+        onSubmit={handleCreateUser}
+        className="rounded-xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900/40 p-4 space-y-3"
+      >
+        <p className="text-sm font-bold text-neutral-900 dark:text-white">Create User (Superadmin)</p>
+        <div className="grid md:grid-cols-2 gap-3">
+          <input
+            value={createForm.username}
+            onChange={(e) => setCreateForm((s) => ({ ...s, username: e.target.value }))}
+            placeholder="Username"
+            className="rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm"
+            required
+            minLength={3}
+            maxLength={30}
+            disabled={creating}
+          />
+          <input
+            type="email"
+            value={createForm.email}
+            onChange={(e) => setCreateForm((s) => ({ ...s, email: e.target.value }))}
+            placeholder="Email"
+            className="rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm"
+            required
+            disabled={creating}
+          />
+        </div>
+        <div className="grid md:grid-cols-2 gap-3">
+          <input
+            type="password"
+            value={createForm.password}
+            onChange={(e) => setCreateForm((s) => ({ ...s, password: e.target.value }))}
+            placeholder="Password"
+            className="rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm"
+            required
+            minLength={8}
+            maxLength={100}
+            disabled={creating}
+          />
+          <select
+            value={createForm.role}
+            onChange={(e) => setCreateForm((s) => ({ ...s, role: e.target.value as RoleValue }))}
+            className="rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm"
+            disabled={creating}
+          >
+            {ROLES.map((r) => (
+              <option key={r} value={r}>{r}</option>
+            ))}
+          </select>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-neutral-500">
+            Password wajib minimal 8 karakter dan harus mengandung huruf besar, huruf kecil, serta angka.
+          </p>
+          <button
+            type="submit"
+            disabled={creating}
+            className="rounded-lg bg-[#22c1d6] text-neutral-950 px-4 py-2 text-sm font-bold hover:bg-[#1da9bd] disabled:opacity-60"
+          >
+            {creating ? 'Creating...' : 'Create User'}
+          </button>
+        </div>
+      </form>
 
       <form onSubmit={handleFilter} className="flex flex-col md:flex-row gap-3">
         <input

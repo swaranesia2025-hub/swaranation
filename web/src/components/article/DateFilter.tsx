@@ -1,12 +1,14 @@
 'use client';
 
-import { useMemo, useTransition } from 'react';
+import { useMemo, useTransition, useState, useEffect } from 'react';
 import { format } from 'date-fns';
+import { id } from 'date-fns/locale';
 import { CalendarIcon, XIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { DateRange } from 'react-day-picker';
 import {
   buildArticlesHref,
   parseArticleDateParam,
@@ -15,26 +17,68 @@ import {
 import { cn } from '@/lib/utils';
 import { ArticleSort } from '@/types/blog';
 
-type DateFilterProps = {
+type DateRangeFilterProps = {
   date?: string;
   search: string;
   category: string;
   sort: ArticleSort;
 };
 
-export default function DateFilter({ date, search, category, sort }: DateFilterProps) {
+export default function DateRangeFilter({ date, search, category, sort }: DateRangeFilterProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  const selectedDate = useMemo(() => parseArticleDateParam(date), [date]);
-  const selectedDateLabel = selectedDate ? format(selectedDate, 'dd MMM yyyy') : 'Pilih tanggal';
+  const selectedRangeFromUrl = useMemo(() => parseArticleDateParam(date), [date]);
+  
+  // Local state untuk menyimpan pilihan yang belum komplit (baru pilih "from" tapi belum "to")
+  const [localRange, setLocalRange] = useState<DateRange | undefined>(selectedRangeFromUrl);
+  const [open, setOpen] = useState(false);
 
-  const updateFilter = (nextDate?: Date) => {
+  // Sync state lokal ketika parameter URL berubah (misal tombol back/forward di browser)
+  useEffect(() => {
+    setLocalRange(selectedRangeFromUrl);
+  }, [selectedRangeFromUrl]);
+
+  const updateFilter = (range: DateRange | undefined) => {
+    setLocalRange(range);
+
+    // Jangan push ke URL jika user baru memilih 'from' dan belum memilih 'to',
+    // atau biarkan user membatalkan (range menjadi undefined)
+    if (range?.from && !range.to) {
+      return;
+    }
+
+    let nextDate: string | undefined = undefined;
+    if (range?.from && range?.to) {
+      nextDate = toArticleDateParam(range.from, range.to);
+    }
+
     const href = buildArticlesHref({
       search,
       category,
       sort,
-      date: nextDate ? toArticleDateParam(nextDate) : undefined,
+      date: nextDate,
+    });
+
+    startTransition(() => {
+      router.push(href, { scroll: false });
+    });
+    
+    // Tutup popover jika user sudah membuat pilihan full rentang tanggal
+    if (range?.from && range?.to) {
+      setOpen(false);
+    }
+  };
+
+  const handleReset = () => {
+    setLocalRange(undefined);
+    setOpen(false);
+    
+    const href = buildArticlesHref({
+      search,
+      category,
+      sort,
+      date: undefined,
     });
 
     startTransition(() => {
@@ -42,46 +86,65 @@ export default function DateFilter({ date, search, category, sort }: DateFilterP
     });
   };
 
+  const selectedLabel = useMemo(() => {
+    if (localRange?.from) {
+      if (localRange.to) {
+        return `${format(localRange.from, 'LLL dd, y', { locale: id })} - ${format(
+          localRange.to,
+          'LLL dd, y',
+          { locale: id }
+        )}`;
+      }
+      return format(localRange.from, 'LLL dd, y', { locale: id });
+    }
+    return <span>Pilih rentang tanggal</span>;
+  }, [localRange]);
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Popover>
+    <div className="flex flex-col gap-3">
+      <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
             <Button
-              type="button"
+              id="date"
               variant="outline"
               className={cn(
-                'w-full justify-start text-left font-normal sm:w-[220px]',
-                !selectedDate && 'text-muted-foreground',
+                'w-full justify-start text-left font-normal border-slate-200 text-slate-700 h-9',
+                !localRange?.from && 'text-slate-400'
               )}
               disabled={isPending}
-            />
+            >
+              <CalendarIcon className="mr-2 h-4 w-4" />
+              {selectedLabel}
+            </Button>
           }
-        >
-          <CalendarIcon className="h-4 w-4" />
-          {selectedDateLabel}
-        </PopoverTrigger>
+        />
 
-        <PopoverContent className="w-auto p-0" align="start">
+        <PopoverContent className="w-auto p-0" align="center">
           <Calendar
-            mode="single"
-            selected={selectedDate}
-            onSelect={(value) => updateFilter(value ?? undefined)}
+            mode="range"
+            defaultMonth={selectedRangeFromUrl?.from}
+            selected={localRange}
+            onSelect={updateFilter}
+            numberOfMonths={2}
             initialFocus
           />
         </PopoverContent>
       </Popover>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        disabled={!selectedDate || isPending}
-        onClick={() => updateFilter(undefined)}
-      >
-        <XIcon className="h-4 w-4" />
-        Reset
-      </Button>
+      {localRange?.from && localRange?.to ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="w-full text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 h-9 transition-colors"
+          disabled={isPending}
+          onClick={handleReset}
+        >
+          <XIcon className="mr-2 h-4 w-4" />
+          Reset Rentang Tanggal
+        </Button>
+      ) : null}
     </div>
   );
 }

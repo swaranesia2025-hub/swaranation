@@ -1,7 +1,6 @@
-import { Inter, Poppins } from 'next/font/google';
+
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import DateFilter from '@/components/article/DateFilter';
 import ArticleListItem from '@/components/blog/ArticleListItem';
 import ArticleSidebar from '@/components/blog/ArticleSidebar';
 import Pagination from '@/components/blog/Pagination';
@@ -14,8 +13,8 @@ import { getArticles, getCategories } from '@/lib/api';
 import { buildArticlesHref, normalizeArticleDateParam } from '@/lib/articles-query';
 import { ArticleSort } from '@/types/blog';
 
-const inter = Inter({ subsets: ['latin'] });
-const poppins = Poppins({ subsets: ['latin'], weight: ['500', '600', '700'] });
+
+
 
 export const revalidate = 60;
 
@@ -85,7 +84,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
     const resetLabel = date ? 'Reset filter tanggal' : 'Lihat semua artikel';
 
     return (
-      <div className={`${inter.className} min-h-screen bg-[#f4f7fb] text-slate-800`}>
+      <div className="min-h-screen bg-[#f4f7fb] text-slate-800">
         <Navbar />
 
         <main className="py-8 sm:py-10">
@@ -94,20 +93,10 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
 
             <section className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
               <div className="max-w-3xl">
-                <h1 className={`${poppins.className} font-bold text-3xl text-slate-900 sm:text-4xl`}>
-                  Semua Artikel
+                <h1 className="font-bold text-3xl text-slate-900 sm:text-4xl">
+                  Index Berita
                 </h1>
-                <p className="mt-2 text-base leading-relaxed text-slate-600">
-                  Jelajahi seluruh artikel urgenz.blog lewat pencarian, filter kategori, urutan konten paling relevan, dan tanggal terbit.
-                </p>
               </div>
-
-              <DateFilter
-                search={search}
-                category={category}
-                sort={sort}
-                date={date}
-              />
             </section>
 
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-8 mt-8">
@@ -160,12 +149,12 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
     );
   } catch {
     return (
-      <div className={`${inter.className} min-h-screen bg-[#f4f7fb] text-slate-800`}>
+      <div className="min-h-screen bg-[#f4f7fb] text-slate-800">
         <Navbar />
         <main className="py-16">
           <Container>
             <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-              <h1 className={`${poppins.className} text-2xl text-slate-900`}>
+              <h1 className="text-2xl text-slate-900">
                 Gagal memuat artikel
               </h1>
               <p className="mt-2 text-sm text-slate-600">

@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ProfileResponseDto, PublicProfileResponseDto } from './dto/profile-response.dto';
+import { sanitizePlainText } from '../common/sanitization/content-sanitizer.util';
 
 const BCRYPT_ROUNDS = 10;
 
@@ -23,8 +24,10 @@ const PROFILE_SELECT = {
   updatedAt: true,
   profile: {
     select: {
+      fullName: true,
       bio: true,
       avatarUrl: true,
+      socialLinks: true,
       favoriteTopic: true,
     },
   },
@@ -36,22 +39,69 @@ const PUBLIC_PROFILE_SELECT = {
   createdAt: true,
   profile: {
     select: {
+      fullName: true,
       bio: true,
       avatarUrl: true,
+      socialLinks: true,
       favoriteTopic: true,
     },
   },
 };
 
+type ProfileSocialLinks = {
+  twitter?: string;
+  instagram?: string;
+  linkedin?: string;
+  github?: string;
+  website?: string;
+};
+
+const SOCIAL_LINK_KEYS = [
+  'twitter',
+  'instagram',
+  'linkedin',
+  'github',
+  'website',
+] as const;
+
+function normalizeSocialLinks(value: unknown): ProfileSocialLinks | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return null;
+  }
+
+  const record = value as Record<string, unknown>;
+  const normalized: ProfileSocialLinks = {};
+
+  for (const key of SOCIAL_LINK_KEYS) {
+    const raw = record[key];
+    if (typeof raw !== 'string') {
+      continue;
+    }
+
+    const cleaned = raw.trim();
+    if (!cleaned) {
+      continue;
+    }
+
+    normalized[key] = cleaned;
+  }
+
+  return Object.keys(normalized).length > 0 ? normalized : null;
+}
+
 // Helper for mapping nested Prisma result to flat DTO
 function mapToProfileResponse(user: any): ProfileResponseDto {
+  const fullName = user.profile?.fullName?.trim() || user.username;
+
   return {
     id: user.id,
     email: user.email,
     username: user.username,
+    fullName,
     role: user.role,
     bio: user.profile?.bio ?? null,
     avatarUrl: user.profile?.avatarUrl ?? null,
+    socialLinks: normalizeSocialLinks(user.profile?.socialLinks),
     favoriteTopic: user.profile?.favoriteTopic ?? null,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
@@ -59,11 +109,15 @@ function mapToProfileResponse(user: any): ProfileResponseDto {
 }
 
 function mapToPublicProfileResponse(user: any): PublicProfileResponseDto {
+  const fullName = user.profile?.fullName?.trim() || user.username;
+
   return {
     username: user.username,
+    fullName,
     role: user.role,
     bio: user.profile?.bio ?? null,
     avatarUrl: user.profile?.avatarUrl ?? null,
+    socialLinks: normalizeSocialLinks(user.profile?.socialLinks),
     favoriteTopic: user.profile?.favoriteTopic ?? null,
     createdAt: user.createdAt,
   };
@@ -73,18 +127,30 @@ function mapToPublicProfileResponse(user: any): PublicProfileResponseDto {
 export class ProfileService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getMyPosts(userId: string, page = 1, limit = 6) {
+  async getMyPosts(userId: string, page = 1, limit = 6, search?: string) {
     const safePage = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
     const safeLimit = Number.isFinite(limit)
       ? Math.min(20, Math.max(1, Math.floor(limit)))
       : 6;
     const skip = (safePage - 1) * safeLimit;
 
+    const normalizedSearch =
+      typeof search === 'string' ? search.trim().slice(0, 120) : '';
+    const where = {
+      authorId: userId,
+      ...(normalizedSearch
+        ? {
+            title: {
+              contains: normalizedSearch,
+              mode: 'insensitive' as const,
+            },
+          }
+        : {}),
+    };
+
     const [posts, total] = await Promise.all([
       this.prisma.post.findMany({
-        where: {
-          authorId: userId,
-        },
+        where,
         orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
         skip,
         take: safeLimit,
@@ -93,10 +159,19 @@ export class ProfileService {
           title: true,
           slug: true,
           status: true,
+          views: true,
           thumbnailUrl: true,
-          tags: true,
           createdAt: true,
           publishedAt: true,
+          postTags: {
+            select: {
+              tag: {
+                select: {
+                  name: true,
+                },
+              },
+            },
+          },
           _count: {
             select: {
               comments: true,
@@ -116,18 +191,18 @@ export class ProfileService {
         },
       }),
       this.prisma.post.count({
-        where: {
-          authorId: userId,
-        },
+        where,
       }),
     ]);
 
-    const data = posts.map(({ postCategories, ...post }) => {
+    const data = posts.map(({ postCategories, postTags, ...post }) => {
       const categories = postCategories.map((entry) => entry.category);
       const category = categories[0] ?? null;
+      const tags = postTags.map((entry) => entry.tag.name).sort((a, b) => a.localeCompare(b));
 
       return {
         ...post,
+        tags,
         categories,
         category,
       };
@@ -209,7 +284,10 @@ export class ProfileService {
     userId: string,
     dto: UpdateProfileDto,
   ): Promise<ProfileResponseDto> {
+    const nextFullName = dto.fullName ? sanitizePlainText(dto.fullName, 120) : undefined;
     const nextUsername = dto.username?.trim();
+    const nextBio =
+      dto.bio === undefined ? undefined : sanitizePlainText(dto.bio, 160);
 
     const exists = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -243,12 +321,14 @@ export class ProfileService {
         profile: {
           upsert: {
             create: {
-              bio: dto.bio,
+              fullName: nextFullName,
+              bio: nextBio,
               avatarUrl: dto.avatarUrl,
               favoriteTopic: dto.favoriteTopic,
             },
             update: {
-              bio: dto.bio,
+              fullName: nextFullName,
+              bio: nextBio,
               avatarUrl: dto.avatarUrl,
               favoriteTopic: dto.favoriteTopic,
             },

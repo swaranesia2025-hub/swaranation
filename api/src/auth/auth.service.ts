@@ -28,6 +28,47 @@ export interface GoogleIdentity {
   avatarUrl?: string | null;
 }
 
+type SocialLinksResponse = {
+  twitter?: string;
+  instagram?: string;
+  linkedin?: string;
+  github?: string;
+  website?: string;
+};
+
+const SOCIAL_LINK_KEYS = [
+  'twitter',
+  'instagram',
+  'linkedin',
+  'github',
+  'website',
+] as const;
+
+function normalizeSocialLinks(value: unknown): SocialLinksResponse | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return null;
+  }
+
+  const record = value as Record<string, unknown>;
+  const normalized: SocialLinksResponse = {};
+
+  for (const key of SOCIAL_LINK_KEYS) {
+    const raw = record[key];
+    if (typeof raw !== 'string') {
+      continue;
+    }
+
+    const cleaned = raw.trim();
+    if (!cleaned) {
+      continue;
+    }
+
+    normalized[key] = cleaned;
+  }
+
+  return Object.keys(normalized).length > 0 ? normalized : null;
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -73,6 +114,7 @@ export class AuthService {
       await tx.profile.create({
         data: {
           userId: newUser.id,
+          fullName: dto.username,
         },
       });
 
@@ -189,13 +231,20 @@ export class AuthService {
           await tx.profile.create({
             data: {
               userId: existingUser.id,
+              fullName: identity.displayName ?? null,
               avatarUrl: identity.avatarUrl ?? null,
             },
           });
-        } else if (!profile.avatarUrl && identity.avatarUrl) {
+        } else if (
+          (!profile.avatarUrl && identity.avatarUrl) ||
+          (!profile.fullName && identity.displayName)
+        ) {
           await tx.profile.update({
             where: { userId: existingUser.id },
-            data: { avatarUrl: identity.avatarUrl },
+            data: {
+              avatarUrl: profile.avatarUrl ?? identity.avatarUrl ?? null,
+              fullName: profile.fullName ?? identity.displayName ?? null,
+            },
           });
         }
       });
@@ -223,6 +272,7 @@ export class AuthService {
       await tx.profile.create({
         data: {
           userId: createdUser.id,
+          fullName: identity.displayName ?? null,
           avatarUrl: identity.avatarUrl ?? null,
         },
       });
@@ -405,8 +455,10 @@ export class AuthService {
         updatedAt: true,
         profile: {
           select: {
+            fullName: true,
             bio: true,
             avatarUrl: true,
+            socialLinks: true,
             favoriteTopic: true,
           },
         },
@@ -456,8 +508,10 @@ export class AuthService {
     createdAt: Date;
     updatedAt: Date;
     profile?: {
+      fullName: string | null;
       bio: string | null;
       avatarUrl: string | null;
+      socialLinks: unknown;
       favoriteTopic: string | null;
     } | null;
     password?: string;
@@ -469,8 +523,10 @@ export class AuthService {
       email: user.email,
       username: user.username,
       role: user.role,
+      fullName: user.profile?.fullName?.trim() || user.username,
       bio: user.profile?.bio ?? null,
       avatarUrl: user.profile?.avatarUrl ?? null,
+      socialLinks: normalizeSocialLinks(user.profile?.socialLinks),
       favoriteTopic: user.profile?.favoriteTopic ?? null,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,

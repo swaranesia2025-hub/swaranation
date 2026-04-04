@@ -10,6 +10,7 @@ type ArticleListItemProps = {
 export default function ArticleListItem({ post }: ArticleListItemProps) {
   const category = post.category ?? post.categories[0];
   const publishedAt = post.publishedAt ?? post.createdAt;
+  const authorName = post.author.fullName?.trim() || 'Penulis';
 
   return (
     <article className="group overflow-hidden rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition-all duration-300 hover:shadow-md sm:p-4">
@@ -49,7 +50,7 @@ export default function ArticleListItem({ post }: ArticleListItemProps) {
           </p>
 
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
-            <span className="font-semibold text-slate-800">{post.author.username}</span>
+            <span className="font-semibold text-slate-800">{authorName}</span>
           </div>
         </div>
       </div>

@@ -2,10 +2,21 @@ import axios, { AxiosInstance, InternalAxiosRequestConfig, AxiosError } from 'ax
 import { emitAuthLogoutEvent } from './auth-events';
 import type { UserRole } from './roles';
 import type {
+  ApiAd,
+  ApiAdListResponse,
+  ApiAdPlacement,
   ApiArticleCardListResponse,
   ApiCategory,
+  ApiNewsletterArticleOption,
+  ApiNewsletterStats,
+  ApiNewsletterSubscriberListResponse,
+  ApiPopularTag,
   ApiPost,
   ApiPostListResponse,
+  ApiTag,
+  ApiTagAnalyticsResponse,
+  ApiTagPostListResponse,
+  NewsletterSubscriberStatus,
   ArticleQueryParams,
 } from '@/types/blog';
 
@@ -30,24 +41,55 @@ export interface User {
   id: string;
   email: string;
   username: string;
+  fullName: string | null;
   role: UserRole;
   bio: string | null;
   avatarUrl: string | null;
+  socialLinks: SocialLinks | null;
   favoriteTopic: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
+export interface SocialLinks {
+  twitter?: string;
+  instagram?: string;
+  linkedin?: string;
+  github?: string;
+  website?: string;
+}
+
 export interface PublicProfile {
   username: string;
+  fullName: string | null;
   role: UserRole;
   bio: string | null;
   avatarUrl: string | null;
+  socialLinks: SocialLinks | null;
   favoriteTopic: string | null;
   createdAt: string;
 }
 
+export interface PublicAuthorProfile {
+  id: string;
+  username: string;
+  fullName: string | null;
+  role: UserRole;
+  bio: string | null;
+  avatarUrl: string | null;
+  socialLinks: SocialLinks | null;
+  createdAt: string;
+}
+
+export interface UpdateAuthorProfilePayload {
+  fullName?: string;
+  bio?: string;
+  avatarUrl?: string;
+  socialLinks?: SocialLinks;
+}
+
 export interface UpdateProfilePayload {
+  fullName?: string;
   username?: string;
   bio?: string;
   avatarUrl?: string;
@@ -65,6 +107,7 @@ export interface ProfilePostItem {
   title: string;
   slug: string;
   status: 'DRAFT' | 'PUBLISHED';
+  views: number;
   thumbnailUrl: string | null;
   tags: string[];
   publishedAt: string | null;
@@ -91,6 +134,13 @@ export interface PostInteractionSummary {
     liked: boolean;
     bookmarked: boolean;
   };
+}
+
+export interface TrackArticleViewResponse {
+  counted: boolean;
+  views: number;
+  cooldownSeconds: number;
+  reason?: 'cooldown' | 'bot_filtered';
 }
 
 export interface ProfilePostListResponse {
@@ -155,6 +205,42 @@ export interface SuperadminAuthorPostsResponse {
     publishedPosts: number;
     draftPosts: number;
   };
+}
+
+export interface CreateAdPayload {
+  title: string;
+  image: string;
+  description?: string;
+  redirectUrl: string;
+  placement: ApiAdPlacement;
+  isActive?: boolean;
+  startDate?: string | null;
+  endDate?: string | null;
+}
+
+export interface UpdateAdPayload {
+  title?: string;
+  image?: string;
+  description?: string;
+  redirectUrl?: string;
+  placement?: ApiAdPlacement;
+  isActive?: boolean;
+  startDate?: string | null;
+  endDate?: string | null;
+}
+
+export interface NewsletterSubscribePayload {
+  email: string;
+}
+
+export interface NewsletterSendPayload {
+  articleId?: string;
+  customTitle?: string;
+  customDescription?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  subject?: string;
+  scheduleAt?: string;
 }
 
 // In-memory access token store — tidak pernah disimpan ke localStorage
@@ -295,7 +381,7 @@ export const profileApi = {
     api.get<PublicProfile>(`/profile/${username}`),
 
   /** GET /profile/me/posts — requires auth */
-  getMyPosts: (params?: { page?: number; limit?: number }) =>
+  getMyPosts: (params?: { page?: number; limit?: number; search?: string }) =>
     api.get<ProfilePostListResponse>('/profile/me/posts', { params }),
 
   /** POST /profile/me/avatar — multipart/form-data, field: "file" */
@@ -306,6 +392,15 @@ export const profileApi = {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
   },
+};
+
+export const usersApi = {
+  /** GET /users/:id — public author detail for article modal */
+  getPublicAuthorById: (id: string) => api.get<PublicAuthorProfile>(`/users/${id}`),
+
+  /** PUT /users/profile — author only */
+  updateMyAuthorProfile: (payload: UpdateAuthorProfilePayload) =>
+    api.put<User>('/users/profile', payload),
 };
 
 export const interactionApi = {
@@ -328,6 +423,11 @@ export const interactionApi = {
     api.get<ApiPostListResponse>('/me/bookmarks', { params }),
 };
 
+export const articleViewsApi = {
+  trackView: (postId: string) =>
+    api.post<TrackArticleViewResponse>(`/articles/${postId}/view`),
+};
+
 export const authorsApi = {
   getAuthors: (params?: { page?: number; limit?: number; search?: string }) =>
     api.get<SuperadminAuthorListResponse>('/authors', { params }),
@@ -341,6 +441,60 @@ export const authorsApi = {
       status?: 'DRAFT' | 'PUBLISHED';
     },
   ) => api.get<SuperadminAuthorPostsResponse>(`/authors/${authorId}/posts`, { params }),
+};
+
+export const tagsApi = {
+  getAnalytics: (params?: { top?: number; days?: number }) =>
+    api.get<ApiTagAnalyticsResponse>('/tags/analytics', { params }),
+  getPopular: (params?: { limit?: number }) => api.get<ApiPopularTag[]>('/tags/popular', { params }),
+};
+
+export const adsApi = {
+  getAll: (params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    placement?: ApiAdPlacement;
+    isActive?: boolean;
+  }) => api.get<ApiAdListResponse>('/ads', { params }),
+  getPublicByPlacement: (placement: ApiAdPlacement) =>
+    api.get<ApiAd | null>('/ads/public', {
+      params: { placement },
+    }),
+  create: (payload: CreateAdPayload) => api.post<ApiAd>('/ads', payload),
+  update: (id: string, payload: UpdateAdPayload) => api.put<ApiAd>(`/ads/${id}`, payload),
+  remove: (id: string) => api.delete<{ message: string }>(`/ads/${id}`),
+};
+
+export const newsletterApi = {
+  subscribe: (payload: NewsletterSubscribePayload) =>
+    api.post<{ message: string }>('/newsletter/subscribe', payload),
+  verify: (token: string) =>
+    api.get<{ message: string }>('/newsletter/verify', {
+      params: { token },
+    }),
+  unsubscribe: (token: string) =>
+    api.get<{ message: string }>('/newsletter/unsubscribe', {
+      params: { token },
+    }),
+  listSubscribers: (params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: NewsletterSubscriberStatus;
+  }) => api.get<ApiNewsletterSubscriberListResponse>('/newsletter/subscribers', { params }),
+  getStats: () => api.get<ApiNewsletterStats>('/newsletter/stats'),
+  removeSubscriber: (id: string) =>
+    api.delete<{ message: string }>(`/newsletter/subscribers/${id}`),
+  listArticles: () => api.get<ApiNewsletterArticleOption[]>('/newsletter/articles'),
+  send: (payload: NewsletterSendPayload) =>
+    api.post<{
+      message: string;
+      totalRecipients: number;
+      queued: number;
+      deliveredFallback: number;
+      scheduleAt: string | null;
+    }>('/newsletter/send', payload),
 };
 
 // ─── Upload API methods ───────────────────────────────────────
@@ -404,6 +558,10 @@ export async function getArticles(params: ArticleQueryParams): Promise<ApiPostLi
     query.set('category', params.category.trim());
   }
 
+  if (params.tag?.trim()) {
+    query.set('tag', params.tag.trim());
+  }
+
   if (params.sort) {
     query.set('sort', params.sort);
   }
@@ -413,6 +571,48 @@ export async function getArticles(params: ArticleQueryParams): Promise<ApiPostLi
   }
 
   return fetchFromApi<ApiPostListResponse>(`/posts?${query.toString()}`);
+}
+
+export async function getTagBySlug(slug: string): Promise<ApiTag> {
+  return fetchFromApi<ApiTag>(`/tags/${encodeURIComponent(slug)}`);
+}
+
+export async function getArticlesByTag(
+  slug: string,
+  params: Omit<ArticleQueryParams, 'category' | 'tag'>,
+): Promise<ApiTagPostListResponse> {
+  const query = new URLSearchParams();
+
+  query.set('page', String(params.page ?? 1));
+  query.set('limit', String(params.limit ?? 9));
+
+  if (params.search?.trim()) {
+    query.set('search', params.search.trim());
+  }
+
+  if (params.sort) {
+    query.set('sort', params.sort);
+  }
+
+  if (params.date?.trim()) {
+    query.set('date', params.date.trim());
+  }
+
+  return fetchFromApi<ApiTagPostListResponse>(
+    `/tags/${encodeURIComponent(slug)}/posts?${query.toString()}`,
+  );
+}
+
+export async function getPopularTags(limit = 10): Promise<ApiPopularTag[]> {
+  const safeLimit = Math.min(30, Math.max(1, Number(limit || 10)));
+
+  return fetchFromApi<ApiPopularTag[]>(`/tags/popular?limit=${safeLimit}`, 120);
+}
+
+export async function getPublicAdByPlacement(
+  placement: ApiAdPlacement,
+): Promise<ApiAd | null> {
+  return fetchFromApi<ApiAd | null>(`/ads/public?placement=${placement}`, 120);
 }
 
 export async function getExploreArticles(

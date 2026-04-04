@@ -17,12 +17,93 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { footerLinkGroups, socialLinks } from '@/data/site-config';
-import { profileApi, User } from '@/lib/api';
+import { profileApi, type SocialLinks, usersApi, User } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
 
 const usernameRegex = /^[a-zA-Z0-9_]+$/;
 
+function matchesAllowedDomain(hostname: string, allowedDomain: string) {
+  const normalizedHost = hostname.toLowerCase().replace(/^www\./, '');
+  const normalizedAllowed = allowedDomain.toLowerCase().replace(/^www\./, '');
+
+  return (
+    normalizedHost === normalizedAllowed ||
+    normalizedHost.endsWith(`.${normalizedAllowed}`)
+  );
+}
+
+function isValidSocialUrl(value: string, allowedDomains?: string[]) {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return true;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    const protocol = parsed.protocol.toLowerCase();
+
+    if (protocol !== 'http:' && protocol !== 'https:') {
+      return false;
+    }
+
+    if (!allowedDomains || allowedDomains.length === 0) {
+      return true;
+    }
+
+    return allowedDomains.some((domain) =>
+      matchesAllowedDomain(parsed.hostname, domain),
+    );
+  } catch {
+    return false;
+  }
+}
+
+const socialUrlSchema = z
+  .string()
+  .trim()
+  .max(255, 'URL maksimal 255 karakter');
+
+const twitterUrlSchema = socialUrlSchema.refine(
+  (value) => isValidSocialUrl(value, ['x.com', 'twitter.com']),
+  {
+    message: 'Gunakan URL Twitter/X valid (contoh: https://x.com/username)',
+  },
+);
+
+const instagramUrlSchema = socialUrlSchema.refine(
+  (value) => isValidSocialUrl(value, ['instagram.com']),
+  {
+    message: 'Gunakan URL Instagram valid (contoh: https://instagram.com/username)',
+  },
+);
+
+const linkedinUrlSchema = socialUrlSchema.refine(
+  (value) => isValidSocialUrl(value, ['linkedin.com']),
+  {
+    message: 'Gunakan URL LinkedIn valid (contoh: https://linkedin.com/in/username)',
+  },
+);
+
+const githubUrlSchema = socialUrlSchema.refine(
+  (value) => isValidSocialUrl(value, ['github.com']),
+  {
+    message: 'Gunakan URL GitHub valid (contoh: https://github.com/username)',
+  },
+);
+
+const websiteUrlSchema = socialUrlSchema.refine(
+  (value) => isValidSocialUrl(value),
+  {
+    message: 'Gunakan URL website valid (http/https)',
+  },
+);
+
 const editProfileSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(3, 'Nama lengkap minimal 3 karakter')
+    .max(120, 'Nama lengkap maksimal 120 karakter'),
   username: z
     .string()
     .trim()
@@ -30,6 +111,11 @@ const editProfileSchema = z.object({
     .max(30, 'Nama maksimal 30 karakter')
     .regex(usernameRegex, 'Nama hanya boleh mengandung huruf, angka, dan underscore'),
   bio: z.string().max(160, 'Bio maksimal 160 karakter'),
+  twitter: twitterUrlSchema,
+  instagram: instagramUrlSchema,
+  linkedin: linkedinUrlSchema,
+  github: githubUrlSchema,
+  website: websiteUrlSchema,
 });
 
 const changePasswordSchema = z
@@ -53,6 +139,24 @@ type FormFeedback = {
   type: 'success' | 'error';
   message: string;
 };
+
+function buildAuthorSocialLinks(values: EditProfileValues): SocialLinks | null {
+  const normalizedEntries = Object.entries({
+    twitter: values.twitter,
+    instagram: values.instagram,
+    linkedin: values.linkedin,
+    github: values.github,
+    website: values.website,
+  })
+    .map(([key, value]) => [key, value.trim()] as const)
+    .filter(([, value]) => value.length > 0);
+
+  if (normalizedEntries.length === 0) {
+    return null;
+  }
+
+  return Object.fromEntries(normalizedEntries) as SocialLinks;
+}
 
 function getSafeErrorMessage(error: unknown) {
   const axiosError = error as AxiosError<{
@@ -108,8 +212,14 @@ export default function ProfilePageClient() {
   } = useForm<EditProfileValues>({
     resolver: zodResolver(editProfileSchema),
     defaultValues: {
+      fullName: '',
       username: '',
       bio: '',
+      twitter: '',
+      instagram: '',
+      linkedin: '',
+      github: '',
+      website: '',
     },
   });
 
@@ -149,8 +259,14 @@ export default function ProfilePageClient() {
     if (profileQuery.data) {
       setUser(profileQuery.data);
       resetEdit({
+        fullName: profileQuery.data.fullName ?? '',
         username: profileQuery.data.username,
         bio: profileQuery.data.bio ?? '',
+        twitter: profileQuery.data.socialLinks?.twitter ?? '',
+        instagram: profileQuery.data.socialLinks?.instagram ?? '',
+        linkedin: profileQuery.data.socialLinks?.linkedin ?? '',
+        github: profileQuery.data.socialLinks?.github ?? '',
+        website: profileQuery.data.socialLinks?.website ?? '',
       });
     }
   }, [profileQuery.data, resetEdit, setUser]);
@@ -169,10 +285,19 @@ export default function ProfilePageClient() {
         await profileApi.uploadAvatar(avatarFile);
       }
 
-      const response = await profileApi.updateMyProfile({
-        username: values.username.trim(),
-        bio: values.bio.trim(),
-      });
+      const isAuthor = String(profile?.role ?? authUser?.role ?? '').toUpperCase() === 'AUTHOR';
+
+      const response = isAuthor
+        ? await usersApi.updateMyAuthorProfile({
+            fullName: values.fullName.trim(),
+            bio: values.bio.trim(),
+            socialLinks: buildAuthorSocialLinks(values) ?? {},
+          })
+        : await profileApi.updateMyProfile({
+            fullName: values.fullName.trim(),
+            username: values.username.trim(),
+            bio: values.bio.trim(),
+          });
 
       return response.data;
     },
@@ -180,8 +305,14 @@ export default function ProfilePageClient() {
       setUser(updatedProfile);
       queryClient.setQueryData(['profile', 'me'], updatedProfile);
       resetEdit({
+        fullName: updatedProfile.fullName ?? '',
         username: updatedProfile.username,
         bio: updatedProfile.bio ?? '',
+        twitter: updatedProfile.socialLinks?.twitter ?? '',
+        instagram: updatedProfile.socialLinks?.instagram ?? '',
+        linkedin: updatedProfile.socialLinks?.linkedin ?? '',
+        github: updatedProfile.socialLinks?.github ?? '',
+        website: updatedProfile.socialLinks?.website ?? '',
       });
 
       if (avatarPreviewUrl) {
@@ -257,7 +388,17 @@ export default function ProfilePageClient() {
   };
 
   const avatarUrl = avatarPreviewUrl ?? profile?.avatarUrl ?? null;
-  const initials = (profile?.username?.slice(0, 1) ?? 'U').toUpperCase();
+  const fullName = profile?.fullName?.trim() ?? '';
+  const displayName = fullName || profile?.username || 'Pengguna';
+  const initials = displayName.slice(0, 1).toUpperCase();
+  const isAuthorProfile = String(profile?.role ?? '').toUpperCase() === 'AUTHOR';
+  const socialEntries = [
+    { label: 'Twitter / X', href: profile?.socialLinks?.twitter },
+    { label: 'Instagram', href: profile?.socialLinks?.instagram },
+    { label: 'LinkedIn', href: profile?.socialLinks?.linkedin },
+    { label: 'GitHub', href: profile?.socialLinks?.github },
+    { label: 'Website', href: profile?.socialLinks?.website },
+  ].filter((entry) => Boolean(entry.href));
 
   const memberSince = profile?.createdAt
     ? new Intl.DateTimeFormat('id-ID', {
@@ -343,7 +484,7 @@ export default function ProfilePageClient() {
                     {avatarUrl ? (
                       <Image
                         src={avatarUrl}
-                        alt={profile?.username ?? 'Profile Avatar'}
+                        alt={displayName}
                         fill
                         sizes="104px"
                         className="bg-slate-100 object-cover"
@@ -354,7 +495,8 @@ export default function ProfilePageClient() {
                       </div>
                     )}
                   </div>
-                  <CardTitle className="text-xl font-bold text-slate-900">{profile?.username}</CardTitle>
+                  <CardTitle className="text-xl font-bold text-slate-900">{displayName}</CardTitle>
+                  <p className="text-sm font-medium text-slate-500">@{profile?.username}</p>
                   <CardDescription className="text-slate-500">{profile?.email}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4 pt-2">
@@ -407,6 +549,12 @@ export default function ProfilePageClient() {
                       </CardHeader>
                       <CardContent className="space-y-6 pt-6">
                         <div className="grid gap-2">
+                          <p className="text-sm font-medium text-slate-500">Nama Lengkap</p>
+                          <p className="text-base font-medium text-slate-900">
+                            {fullName || <span className="italic text-slate-400">Belum diisi</span>}
+                          </p>
+                        </div>
+                        <div className="grid gap-2">
                           <p className="text-sm font-medium text-slate-500">Nama Pengguna</p>
                           <p className="text-base font-medium text-slate-900">{profile?.username}</p>
                         </div>
@@ -420,6 +568,30 @@ export default function ProfilePageClient() {
                             {profile?.bio?.trim() ? profile.bio : <span className="italic text-slate-400">Anda belum menulis apa pun tentang diri Anda.</span>}
                           </p>
                         </div>
+                        {isAuthorProfile ? (
+                          <div className="grid gap-2">
+                            <p className="text-sm font-medium text-slate-500">Social Media</p>
+                            {socialEntries.length > 0 ? (
+                              <div className="flex flex-col gap-2">
+                                {socialEntries.map((entry) => (
+                                  <a
+                                    key={entry.label}
+                                    href={entry.href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-sm font-medium text-[#0644C0] hover:underline"
+                                  >
+                                    {entry.label}
+                                  </a>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className="text-base leading-relaxed text-slate-700">
+                                <span className="italic text-slate-400">Belum ada social media yang ditambahkan.</span>
+                              </p>
+                            )}
+                          </div>
+                        ) : null}
                       </CardContent>
                     </Card>
                   </TabsContent>
@@ -453,16 +625,35 @@ export default function ProfilePageClient() {
                           </div>
 
                           <div className="space-y-2">
+                            <label className="text-sm font-semibold text-slate-700" htmlFor="fullName">
+                              Nama Lengkap
+                            </label>
+                            <Input
+                              id="fullName"
+                              type="text"
+                              {...registerEdit('fullName')}
+                              className="h-10 text-slate-900 focus-visible:ring-[#0644C0]/20"
+                            />
+                            {editErrors.fullName && <p className="text-xs text-red-600">{editErrors.fullName.message}</p>}
+                          </div>
+
+                          <div className="space-y-2">
                             <label className="text-sm font-semibold text-slate-700" htmlFor="username">
-                              Nama
+                              Username
                             </label>
                             <Input
                               id="username"
                               type="text"
                               {...registerEdit('username')}
+                              disabled={isAuthorProfile}
                               className="h-10 text-slate-900 focus-visible:ring-[#0644C0]/20"
                             />
-                            {editErrors.username && <p className="text-xs text-red-600">{editErrors.username.message}</p>}
+                            {isAuthorProfile ? (
+                              <p className="text-[11px] text-slate-500">
+                                Username dikelola sistem. Author hanya dapat memperbarui nama, bio, avatar, dan social media.
+                              </p>
+                            ) : null}
+                            {editErrors.username && !isAuthorProfile ? <p className="text-xs text-red-600">{editErrors.username.message}</p> : null}
                           </div>
 
                           <div className="space-y-2">
@@ -479,6 +670,59 @@ export default function ProfilePageClient() {
                             />
                             {editErrors.bio && <p className="text-xs text-red-600">{editErrors.bio.message}</p>}
                           </div>
+
+                          {isAuthorProfile ? (
+                            <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                              <div>
+                                <p className="text-sm font-semibold text-slate-700">Social Media Author</p>
+                                <p className="text-[11px] text-slate-500">
+                                  Isi dengan URL lengkap (contoh: https://x.com/username).
+                                </p>
+                              </div>
+
+                              <div className="grid gap-3 md:grid-cols-2">
+                                <div className="space-y-2">
+                                  <label className="text-xs font-semibold uppercase tracking-wide text-slate-500" htmlFor="twitter">
+                                    Twitter / X
+                                  </label>
+                                  <Input id="twitter" type="url" {...registerEdit('twitter')} className="h-10 text-slate-900 focus-visible:ring-[#0644C0]/20" />
+                                  {editErrors.twitter ? <p className="text-xs text-red-600">{editErrors.twitter.message}</p> : null}
+                                </div>
+
+                                <div className="space-y-2">
+                                  <label className="text-xs font-semibold uppercase tracking-wide text-slate-500" htmlFor="instagram">
+                                    Instagram
+                                  </label>
+                                  <Input id="instagram" type="url" {...registerEdit('instagram')} className="h-10 text-slate-900 focus-visible:ring-[#0644C0]/20" />
+                                  {editErrors.instagram ? <p className="text-xs text-red-600">{editErrors.instagram.message}</p> : null}
+                                </div>
+
+                                <div className="space-y-2">
+                                  <label className="text-xs font-semibold uppercase tracking-wide text-slate-500" htmlFor="linkedin">
+                                    LinkedIn
+                                  </label>
+                                  <Input id="linkedin" type="url" {...registerEdit('linkedin')} className="h-10 text-slate-900 focus-visible:ring-[#0644C0]/20" />
+                                  {editErrors.linkedin ? <p className="text-xs text-red-600">{editErrors.linkedin.message}</p> : null}
+                                </div>
+
+                                <div className="space-y-2">
+                                  <label className="text-xs font-semibold uppercase tracking-wide text-slate-500" htmlFor="github">
+                                    GitHub
+                                  </label>
+                                  <Input id="github" type="url" {...registerEdit('github')} className="h-10 text-slate-900 focus-visible:ring-[#0644C0]/20" />
+                                  {editErrors.github ? <p className="text-xs text-red-600">{editErrors.github.message}</p> : null}
+                                </div>
+
+                                <div className="space-y-2 md:col-span-2">
+                                  <label className="text-xs font-semibold uppercase tracking-wide text-slate-500" htmlFor="website">
+                                    Website
+                                  </label>
+                                  <Input id="website" type="url" {...registerEdit('website')} className="h-10 text-slate-900 focus-visible:ring-[#0644C0]/20" />
+                                  {editErrors.website ? <p className="text-xs text-red-600">{editErrors.website.message}</p> : null}
+                                </div>
+                              </div>
+                            </div>
+                          ) : null}
 
                           {profileFeedback && (
                             <div className={`rounded-xl px-4 py-3 text-sm font-medium ${profileFeedback.type === 'success' ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800'}`}>

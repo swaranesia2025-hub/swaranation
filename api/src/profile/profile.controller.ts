@@ -49,10 +49,11 @@ export class ProfileController {
     @CurrentUser() user: JwtPayload,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('search') search?: string,
   ) {
     const parsedPage = page ? parseInt(page, 10) : 1;
     const parsedLimit = limit ? parseInt(limit, 10) : 6;
-    return this.profileService.getMyPosts(user.sub, parsedPage, parsedLimit);
+    return this.profileService.getMyPosts(user.sub, parsedPage, parsedLimit, search);
   }
 
   /**
@@ -64,15 +65,16 @@ export class ProfileController {
     @CurrentUser() user: JwtPayload,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('search') search?: string,
   ) {
     const parsedPage = page ? parseInt(page, 10) : 1;
     const parsedLimit = limit ? parseInt(limit, 10) : 6;
-    return this.profileService.getMyPosts(user.sub, parsedPage, parsedLimit);
+    return this.profileService.getMyPosts(user.sub, parsedPage, parsedLimit, search);
   }
 
   /**
    * PATCH /api/profile/me
-    * Updates bio, avatarUrl, or profile preference fields.
+    * Updates fullName, username, bio, avatarUrl, or profile preference fields.
    */
   @Patch('me')
   @HttpCode(HttpStatus.OK)
