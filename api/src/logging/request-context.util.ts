@@ -1,5 +1,14 @@
 import type { Request } from 'express';
 
+const SENSITIVE_QUERY_KEYS = [
+  'code',
+  'state',
+  'token',
+  'access_token',
+  'refresh_token',
+  'id_token',
+];
+
 interface RequestUserLike {
   sub?: string;
   id?: string;
@@ -38,8 +47,33 @@ export function buildFullUrl(request: Request): string {
   const originalUrl = request.originalUrl ?? request.url;
 
   if (!host) {
-    return originalUrl;
+    return sanitizeUrlForLog(originalUrl);
   }
 
-  return `${protocol}://${host}${originalUrl}`;
+  return sanitizeUrlForLog(originalUrl, `${protocol}://${host}`);
+}
+
+function sanitizeUrlForLog(urlPath: string, baseUrl?: string): string {
+  try {
+    const parsed = new URL(urlPath, baseUrl ?? 'http://localhost');
+
+    for (const key of parsed.searchParams.keys()) {
+      const normalizedKey = key.toLowerCase();
+      const isSensitive =
+        SENSITIVE_QUERY_KEYS.includes(normalizedKey) || normalizedKey.includes('token');
+
+      if (isSensitive) {
+        parsed.searchParams.set(key, '[REDACTED]');
+      }
+    }
+
+    if (!baseUrl) {
+      const query = parsed.searchParams.toString();
+      return query.length > 0 ? `${parsed.pathname}?${query}` : parsed.pathname;
+    }
+
+    return parsed.toString();
+  } catch {
+    return urlPath;
+  }
 }

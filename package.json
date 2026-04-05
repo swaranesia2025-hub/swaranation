@@ -2,7 +2,11 @@
   "name": "@org/source",
   "version": "0.0.0",
   "license": "MIT",
-  "scripts": {},
+  "scripts": {
+    "build": "nx run @org/api:build --configuration=production",
+    "build:api": "nx run @org/api:build --configuration=production",
+    "build:web": "nx run @org/web:build"
+  },
   "private": true,
   "devDependencies": {
     "@eslint/js": "^9.8.0",

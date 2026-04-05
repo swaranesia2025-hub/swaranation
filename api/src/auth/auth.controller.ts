@@ -26,6 +26,13 @@ import { Public } from './decorators/public.decorator';
 import { CurrentUser } from './decorators/current-user.decorator';
 
 const GOOGLE_OAUTH_STATE_COOKIE = 'google_oauth_state';
+type CookieSameSite = NonNullable<CookieOptions['sameSite']>;
+
+const truncateToken = (value?: string, visible = 8) => {
+  if (!value) return undefined;
+  if (value.length <= visible) return value;
+  return `${value.slice(0, visible)}...`;
+};
 
 @Controller('auth')
 export class AuthController {
@@ -112,14 +119,33 @@ export class AuthController {
     @Query('error') oauthError?: string,
   ) {
     const stateFromCookie = req.cookies?.[GOOGLE_OAUTH_STATE_COOKIE] as string | undefined;
+    const callbackDiagnostics = {
+      oauthError: oauthError ?? null,
+      hasCode: Boolean(code),
+      hasState: Boolean(state),
+      hasStateCookie: Boolean(stateFromCookie),
+      stateQueryPreview: truncateToken(state),
+      stateCookiePreview: truncateToken(stateFromCookie),
+      userAgent: req.get('user-agent') ?? null,
+      referer: req.get('referer') ?? null,
+      origin: req.get('origin') ?? null,
+      callbackPath: req.path,
+      callbackQueryKeys: Object.keys(req.query ?? {}),
+    };
 
     this.clearGoogleStateCookie(res);
 
     if (oauthError === 'access_denied') {
+      this.logger.warn(
+        `Google callback cancelled by user: ${JSON.stringify(callbackDiagnostics)}`,
+      );
       return res.redirect(this.googleOAuthService.getFailureRedirectUrl('cancelled'));
     }
 
     if (!code || !state) {
+      this.logger.warn(
+        `Google callback missing code/state: ${JSON.stringify(callbackDiagnostics)}`,
+      );
       return res.redirect(this.googleOAuthService.getFailureRedirectUrl('callback_failed'));
     }
 
@@ -137,8 +163,16 @@ export class AuthController {
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : 'Unknown callback failure';
-      this.logger.warn(`Google callback failed: ${message}`);
-      return res.redirect(this.googleOAuthService.getFailureRedirectUrl('callback_failed'));
+      const errorName = error instanceof Error ? error.name : 'UnknownError';
+      const failureReason = this.mapGoogleFailureReason(message);
+      this.logger.warn(
+        `Google callback failed: ${message}; details=${JSON.stringify({
+          ...callbackDiagnostics,
+          errorName,
+          failureReason,
+        })}`,
+      );
+      return res.redirect(this.googleOAuthService.getFailureRedirectUrl(failureReason));
     }
   }
 
@@ -219,27 +253,33 @@ export class AuthController {
   }
 
   private getAccessCookieOptions(): CookieOptions {
-    const isProduction = this.configService.get('NODE_ENV') === 'production';
+    const isProduction = this.isProductionEnvironment();
+    const sameSite = this.getAuthCookieSameSite(isProduction);
+    const domain = this.getAuthCookieDomain();
 
     return {
       httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'strict' : 'lax',
+      secure: this.getCookieSecure(isProduction, sameSite),
+      sameSite,
       maxAge: this.getAccessTokenMaxAgeMs(),
       path: '/',
+      ...(domain ? { domain } : {}),
     };
   }
 
   private getRefreshCookieOptions(): CookieOptions {
-    const isProduction = this.configService.get('NODE_ENV') === 'production';
+    const isProduction = this.isProductionEnvironment();
+    const sameSite = this.getAuthCookieSameSite(isProduction);
+    const domain = this.getAuthCookieDomain();
     const maxAge = 7 * 24 * 60 * 60 * 1000; // 7 hari dalam ms
 
     return {
       httpOnly: true, // Tidak bisa diakses JS
-      secure: isProduction, // HTTPS only di production
-      sameSite: isProduction ? 'strict' : 'lax',
+      secure: this.getCookieSecure(isProduction, sameSite), // HTTPS only di production
+      sameSite,
       maxAge,
       path: '/',
+      ...(domain ? { domain } : {}),
     };
   }
 
@@ -268,12 +308,13 @@ export class AuthController {
   }
 
   private getGoogleStateCookieOptions(): CookieOptions {
-    const isProduction = this.configService.get('NODE_ENV') === 'production';
+    const isProduction = this.isProductionEnvironment();
+    const sameSite = this.getGoogleStateCookieSameSite();
 
     return {
       httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'strict' : 'lax',
+      secure: this.getCookieSecure(isProduction, sameSite),
+      sameSite,
       maxAge: 10 * 60 * 1000,
       path: '/api/auth/google/callback',
     };
@@ -281,5 +322,118 @@ export class AuthController {
 
   private clearGoogleStateCookie(res: Response) {
     res.clearCookie(GOOGLE_OAUTH_STATE_COOKIE, this.getGoogleStateCookieOptions());
+  }
+
+  private isProductionEnvironment() {
+    return this.configService.get('NODE_ENV') === 'production';
+  }
+
+  private getAuthCookieSameSite(isProduction: boolean): CookieSameSite {
+    const explicit = this.getSameSiteFromEnv('AUTH_COOKIE_SAME_SITE');
+
+    if (explicit) {
+      return explicit;
+    }
+
+    if (isProduction && this.shouldUseCrossSiteAuthCookies()) {
+      return 'none';
+    }
+
+    return isProduction ? 'strict' : 'lax';
+  }
+
+  private getGoogleStateCookieSameSite(): CookieSameSite {
+    return this.getSameSiteFromEnv('GOOGLE_STATE_COOKIE_SAME_SITE') ?? 'lax';
+  }
+
+  private shouldUseCrossSiteAuthCookies(): boolean {
+    const explicitCrossSite = this.getBooleanFromEnv('AUTH_COOKIE_CROSS_SITE');
+
+    if (explicitCrossSite !== undefined) {
+      return explicitCrossSite;
+    }
+
+    const webBaseUrl = this.configService.get<string>('WEB_BASE_URL');
+    const callbackUrl = this.configService.get<string>('GOOGLE_CALLBACK_URL');
+
+    if (!webBaseUrl || !callbackUrl) {
+      return false;
+    }
+
+    try {
+      return new URL(webBaseUrl).origin !== new URL(callbackUrl).origin;
+    } catch {
+      return false;
+    }
+  }
+
+  private getCookieSecure(isProduction: boolean, sameSite: CookieSameSite): boolean {
+    // Browsers require Secure for SameSite=None cookies.
+    if (sameSite === 'none') {
+      return true;
+    }
+
+    return this.getBooleanFromEnv('AUTH_COOKIE_SECURE') ?? isProduction;
+  }
+
+  private getAuthCookieDomain(): string | undefined {
+    const raw = this.configService.get<string>('AUTH_COOKIE_DOMAIN')?.trim();
+    if (!raw) {
+      return undefined;
+    }
+
+    return raw;
+  }
+
+  private getSameSiteFromEnv(key: string): CookieSameSite | undefined {
+    const raw = this.configService.get<string>(key)?.trim().toLowerCase();
+
+    if (!raw) {
+      return undefined;
+    }
+
+    if (raw === 'lax' || raw === 'strict' || raw === 'none') {
+      return raw;
+    }
+
+    this.logger.warn(`Invalid ${key} value: ${raw}`);
+    return undefined;
+  }
+
+  private getBooleanFromEnv(key: string): boolean | undefined {
+    const raw = this.configService.get<string>(key)?.trim().toLowerCase();
+
+    if (!raw) {
+      return undefined;
+    }
+
+    if (raw === 'true' || raw === '1' || raw === 'yes' || raw === 'on') {
+      return true;
+    }
+
+    if (raw === 'false' || raw === '0' || raw === 'no' || raw === 'off') {
+      return false;
+    }
+
+    this.logger.warn(`Invalid ${key} value: ${raw}`);
+    return undefined;
+  }
+
+  private mapGoogleFailureReason(errorMessage: string) {
+    const normalized = errorMessage.toLowerCase();
+
+    if (normalized.includes('invalid_client')) {
+      return 'oauth_invalid_client';
+    }
+
+    if (normalized.includes('redirect_uri_mismatch')) {
+      return 'oauth_redirect_uri_mismatch';
+    }
+
+    if (normalized.includes('invalid_grant')) {
+      return 'oauth_invalid_grant';
+    }
+
+    return 'callback_failed';
   }
 }

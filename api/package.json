@@ -3,6 +3,8 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
+    "build": "node ../node_modules/nx/bin/nx.js run @org/api:build --configuration=production",
+    "build:dev": "node ../node_modules/nx/bin/nx.js run @org/api:build --configuration=development",
     "prisma:generate": "node ../node_modules/prisma/build/index.js generate --schema prisma/schema.prisma",
     "prisma:migrate:dev": "node ../node_modules/prisma/build/index.js migrate dev --schema prisma/schema.prisma",
     "prisma:seed": "node -r ts-node/register prisma/seed.ts",

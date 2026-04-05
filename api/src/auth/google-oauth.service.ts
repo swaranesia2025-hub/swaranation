@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -35,6 +36,7 @@ type OAuthStatePayload = {
 export class GoogleOAuthService {
   private static readonly AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
   private static readonly TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token';
+  private readonly logger = new Logger(GoogleOAuthService.name);
 
   private readonly oauthClient: OAuth2Client;
 
@@ -81,6 +83,9 @@ export class GoogleOAuthService {
     this.assertGoogleEnabled();
 
     if (!input.stateFromCookie || !input.stateFromQuery) {
+      this.logger.warn(
+        `Google OAuth state is missing (query=${Boolean(input.stateFromQuery)}, cookie=${Boolean(input.stateFromCookie)})`,
+      );
       throw new UnauthorizedException('State OAuth tidak valid');
     }
 
@@ -167,7 +172,22 @@ export class GoogleOAuthService {
     });
 
     if (!response.ok) {
-      throw new UnauthorizedException('Gagal memvalidasi callback Google');
+      const responseBody = await response.text();
+      let googleErrorCode = 'unknown_error';
+
+      try {
+        const parsedBody = JSON.parse(responseBody) as { error?: string };
+        if (parsedBody.error) {
+          googleErrorCode = parsedBody.error;
+        }
+      } catch {
+        // Keep unknown_error when response body is not JSON.
+      }
+
+      this.logger.warn(
+        `Google token exchange failed (status=${response.status}, statusText=${response.statusText}, body=${responseBody.slice(0, 500)})`,
+      );
+      throw new UnauthorizedException(`Google token exchange failed: ${googleErrorCode}`);
     }
 
     return (await response.json()) as {
@@ -191,11 +211,13 @@ export class GoogleOAuthService {
 
   private verifyStateToken(queryState: string, cookieState: string): OAuthStatePayload {
     if (queryState !== cookieState) {
+      this.logger.warn('Google OAuth state mismatch between query and cookie');
       throw new UnauthorizedException('State OAuth tidak cocok');
     }
 
     const [encodedPayload, signature] = queryState.split('.');
     if (!encodedPayload || !signature) {
+      this.logger.warn('Google OAuth state format is invalid');
       throw new UnauthorizedException('Format state OAuth tidak valid');
     }
 
@@ -204,12 +226,14 @@ export class GoogleOAuthService {
       .digest('base64url');
 
     if (!this.safeEqual(signature, expectedSignature)) {
+      this.logger.warn('Google OAuth state signature validation failed');
       throw new UnauthorizedException('Signature state OAuth tidak valid');
     }
 
     const payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8')) as OAuthStatePayload;
 
     if (!payload.exp || payload.exp < Date.now()) {
+      this.logger.warn('Google OAuth state has expired');
       throw new UnauthorizedException('State OAuth sudah kedaluwarsa');
     }
 

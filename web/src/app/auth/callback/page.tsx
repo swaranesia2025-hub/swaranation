@@ -15,6 +15,12 @@ const mapReasonMessage = (reason: string | null) => {
   switch (reason) {
     case 'cancelled':
       return 'Login Google dibatalkan.';
+    case 'oauth_invalid_client':
+      return 'Konfigurasi Google OAuth tidak valid (Client ID/Client Secret). Hubungi admin atau perbarui kredensial Google Cloud.';
+    case 'oauth_redirect_uri_mismatch':
+      return 'Redirect URI Google OAuth tidak cocok. Periksa Authorized redirect URI di Google Cloud Console.';
+    case 'oauth_invalid_grant':
+      return 'Kode otorisasi Google tidak valid atau sudah kedaluwarsa. Silakan coba login ulang.';
     case 'callback_failed':
       return 'Callback Google tidak valid atau token gagal diverifikasi.';
     default:

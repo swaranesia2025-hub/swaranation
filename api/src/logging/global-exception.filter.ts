@@ -66,7 +66,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     response.status(status).json({
       statusCode: status,
       timestamp: new Date().toISOString(),
-      path: request.originalUrl,
+      path: request.path,
       message: normalizedHttpError.message,
       error: normalizedHttpError.error,
     });
