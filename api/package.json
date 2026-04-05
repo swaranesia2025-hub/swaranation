@@ -8,7 +8,8 @@
     "prisma:generate": "node ../node_modules/prisma/build/index.js generate --schema prisma/schema.prisma",
     "prisma:migrate:dev": "node ../node_modules/prisma/build/index.js migrate dev --schema prisma/schema.prisma",
     "prisma:seed": "node -r ts-node/register prisma/seed.ts",
-    "prisma:seed:legacy": "node -r ts-node/register prisma/seed-blog.ts"
+    "prisma:seed:legacy": "node -r ts-node/register prisma/seed-blog.ts",
+    "postinstall": "npx prisma generate --schema=prisma/schema.prisma"
   },
   "prisma": {
     "seed": "node -r ts-node/register prisma/seed.ts"

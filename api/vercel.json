@@ -1,6 +1,5 @@
 {
   "version": 2,
-  "installCommand": "npm install --prefix=.. --include=dev && npx prisma generate --schema ../packages/prisma/schema.prisma || npx prisma generate",
   "framework": null,
   "builds": [
     {
