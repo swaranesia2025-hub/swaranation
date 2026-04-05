@@ -1,0 +1,4 @@
+{
+  "installCommand": "npm install --prefix=.. --include=dev",
+  "buildCommand": "npm run build"
+}
