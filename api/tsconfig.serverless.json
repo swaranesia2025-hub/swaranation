@@ -14,7 +14,7 @@
     "noEmitOnError": false,
     "isolatedModules": false,
     "composite": false,
-    "importHelpers": true,
+    "importHelpers": false,
     "noImplicitOverride": true,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
