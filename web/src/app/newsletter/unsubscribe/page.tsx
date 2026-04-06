@@ -79,13 +79,13 @@ export default async function NewsletterUnsubscribePage({
       };
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] text-slate-800">
+    <div className="min-h-screen bg-[#f4f7fb] text-slate-800 dark:bg-neutral-950 dark:text-neutral-200">
       <Navbar />
       <main className="py-16">
         <Container>
-          <section className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <section className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-neutral-900">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#0644C0]">Newsletter</p>
-            <h1 className="mt-2 text-2xl font-bold text-slate-900">
+            <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
               {result.success ? 'Unsubscribe Berhasil' : 'Unsubscribe Gagal'}
             </h1>
             <p

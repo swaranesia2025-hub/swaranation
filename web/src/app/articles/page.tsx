@@ -84,7 +84,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
     const resetLabel = date ? 'Reset filter tanggal' : 'Lihat semua artikel';
 
     return (
-      <div className="min-h-screen bg-[#f4f7fb] text-slate-800">
+      <div className="min-h-screen bg-[#f4f7fb] text-slate-800 dark:bg-neutral-950 dark:text-neutral-200">
         <Navbar />
 
         <main className="py-8 sm:py-10">
@@ -93,7 +93,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
 
             <section className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
               <div className="max-w-3xl">
-                <h1 className="font-bold text-3xl text-slate-900 sm:text-4xl">
+                <h1 className="font-bold text-3xl text-slate-900 dark:text-white sm:text-4xl">
                   Index Berita
                 </h1>
               </div>
@@ -108,9 +108,9 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
                     ))}
                   </div>
                 ) : (
-                  <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-                    <h2 className="text-xl font-semibold text-slate-900">Tidak ada artikel ditemukan</h2>
-                    <p className="mt-2 text-sm text-slate-600">
+                  <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-white/15 dark:bg-neutral-900">
+                    <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Tidak ada artikel ditemukan</h2>
+                    <p className="mt-2 text-sm text-slate-600 dark:text-neutral-400">
                       {date
                         ? 'Tidak ada artikel yang terbit pada tanggal ini. Coba pilih tanggal lain atau reset filter tanggal.'
                         : 'Coba ubah kata kunci pencarian atau pilih kategori lain.'}
@@ -149,15 +149,15 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
     );
   } catch {
     return (
-      <div className="min-h-screen bg-[#f4f7fb] text-slate-800">
+      <div className="min-h-screen bg-[#f4f7fb] text-slate-800 dark:bg-neutral-950 dark:text-neutral-200">
         <Navbar />
         <main className="py-16">
           <Container>
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-              <h1 className="text-2xl text-slate-900">
+            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-neutral-900">
+              <h1 className="text-2xl text-slate-900 dark:text-white">
                 Gagal memuat artikel
               </h1>
-              <p className="mt-2 text-sm text-slate-600">
+              <p className="mt-2 text-sm text-slate-600 dark:text-neutral-400">
                 Server sedang sibuk. Coba refresh halaman beberapa saat lagi.
               </p>
             </div>

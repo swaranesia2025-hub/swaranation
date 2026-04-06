@@ -29,15 +29,15 @@ export default async function HomePage() {
 
   if (!homepageData) {
     return (
-      <div className="min-h-screen bg-[#f4f7fb] text-slate-800">
+      <div className="min-h-screen bg-[#f4f7fb] text-slate-800 dark:bg-neutral-950 dark:text-neutral-200">
         <Navbar />
         <main className="py-20">
           <Container>
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-              <h1 className="text-2xl text-slate-900">
+            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-neutral-900">
+              <h1 className="text-2xl text-slate-900 dark:text-white">
                 Memuat konten
               </h1>
-              <p className="mt-2 text-sm text-slate-600">
+              <p className="mt-2 text-sm text-slate-600 dark:text-neutral-400">
                 API sedang tidak tersedia. Silakan coba lagi nanti.
               </p>
             </div>
@@ -105,21 +105,21 @@ export default async function HomePage() {
   ]);
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] text-slate-800">
+    <div className="min-h-screen bg-[#f4f7fb] text-slate-800 dark:bg-neutral-950 dark:text-neutral-200">
       <Navbar />
 
       <main>
-        <section className="relative overflow-hidden border-b border-slate-200 bg-[#f8fbff]">
+        <section className="relative overflow-hidden border-b border-slate-200 bg-[#f8fbff] dark:border-white/10 dark:bg-neutral-950">
           <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(circle_at_top,#dce8ff_0%,rgba(220,232,255,0)_70%)]" />
           <Container className="relative py-12 sm:py-16">
             <div className="mb-8 max-w-3xl space-y-3 sm:mb-10">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0644C0]">
                 Jurnal Urgenz
               </p>
-              <h1 className="text-3xl leading-tight text-slate-900 sm:text-5xl">
+              <h1 className="text-3xl leading-tight text-slate-900 dark:text-white sm:text-5xl">
                 Bercerita dengan gaya modern untuk pembaca yang kritis.
               </h1>
-              <p className="text-base leading-relaxed text-slate-600 sm:text-lg">
+              <p className="text-base leading-relaxed text-slate-600 dark:text-neutral-400 sm:text-lg">
                 Temukan artikel menarik seputar teknologi, gaya hidup, budaya, dan topik terkini dengan pengalaman membaca yang nyaman.
               </p>
             </div>
@@ -176,10 +176,10 @@ export default async function HomePage() {
               <div>
                 <div className="mb-6 flex items-end justify-between gap-4">
                   <div>
-                    <h2 className="text-2xl text-slate-900 sm:text-3xl">
+                    <h2 className="text-2xl text-slate-900 dark:text-white sm:text-3xl">
                       Artikel Terbaru
                     </h2>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p className="mt-1 text-sm text-slate-500 dark:text-neutral-400">
                       Bacaan segar untuk memperbarui perspektif Anda.
                     </p>
                   </div>
@@ -199,10 +199,10 @@ export default async function HomePage() {
           </Container>
         </section>
 
-        <section className="border-y border-slate-200 bg-white py-12 sm:py-14">
+        <section className="border-y border-slate-200 bg-white py-12 sm:py-14 dark:border-white/10 dark:bg-neutral-900/50">
           <Container>
             <div className="space-y-5">
-              <h2 className="text-2xl text-slate-900 sm:text-3xl">
+              <h2 className="text-2xl text-slate-900 dark:text-white sm:text-3xl">
                 Jelajahi Kategori
               </h2>
               <CategoryExploreTabs categories={categories} articleLimit={6} />

@@ -78,17 +78,17 @@ export default function SavedPageClient() {
 
   if (isAuthLoading || (isAuthenticated && savedQuery.isPending)) {
     return (
-      <div className="min-h-screen bg-[#f4f7fb] text-slate-800">
+      <div className="min-h-screen bg-[#f4f7fb] text-slate-800 dark:bg-neutral-950 dark:text-neutral-200">
         <Navbar />
         <main className="py-8 sm:py-10">
           <Container>
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
               <div className="space-y-5">
                 {Array.from({ length: 3 }).map((_, index) => (
-                  <div key={index} className="h-40 animate-pulse rounded-2xl bg-slate-100" />
+                  <div key={index} className="h-40 animate-pulse rounded-2xl bg-slate-100 dark:bg-neutral-900" />
                 ))}
               </div>
-              <div className="h-96 animate-pulse rounded-2xl bg-slate-100" />
+              <div className="h-96 animate-pulse rounded-2xl bg-slate-100 dark:bg-neutral-900" />
             </div>
           </Container>
         </main>
@@ -107,14 +107,14 @@ export default function SavedPageClient() {
   const totalPages = Math.max(1, meta?.totalPages ?? 1);
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] text-slate-800">
+    <div className="min-h-screen bg-[#f4f7fb] text-slate-800 dark:bg-neutral-950 dark:text-neutral-200">
       <Navbar />
 
       <main className="py-8 sm:py-10">
         <Container>
           <section className="mb-6">
-            <h1 className="text-3xl font-bold text-slate-900 sm:text-4xl">Artikel Tersimpan</h1>
-            <p className="mt-2 max-w-2xl text-base leading-relaxed text-slate-600">
+            <h1 className="text-3xl font-bold text-slate-900 dark:text-white sm:text-4xl">Artikel Tersimpan</h1>
+            <p className="mt-2 max-w-2xl text-base leading-relaxed text-slate-600 dark:text-neutral-400">
               Semua artikel favorit Anda ada di sini. Simpan yang penting, lanjut baca kapan saja.
             </p>
           </section>
@@ -122,9 +122,9 @@ export default function SavedPageClient() {
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div className="flex flex-col gap-6">
               {savedQuery.isError ? (
-                <section className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-                  <h2 className="text-xl font-semibold text-slate-900">Gagal memuat artikel tersimpan</h2>
-                  <p className="mt-2 text-sm text-slate-600">
+                <section className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-neutral-900">
+                  <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Gagal memuat artikel tersimpan</h2>
+                  <p className="mt-2 text-sm text-slate-600 dark:text-neutral-400">
                     Coba refresh halaman beberapa saat lagi.
                   </p>
                 </section>
@@ -135,9 +135,9 @@ export default function SavedPageClient() {
                   ))}
                 </div>
               ) : (
-                <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-                  <h2 className="text-xl font-semibold text-slate-900">Belum ada artikel tersimpan</h2>
-                  <p className="mt-2 text-sm text-slate-600">
+                <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-white/15 dark:bg-neutral-900">
+                  <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Belum ada artikel tersimpan</h2>
+                  <p className="mt-2 text-sm text-slate-600 dark:text-neutral-400">
                     Simpan artikel dari halaman utama agar daftar bacaan Anda selalu siap.
                   </p>
                   <Link
@@ -150,8 +150,8 @@ export default function SavedPageClient() {
               )}
 
               {meta && totalPages > 1 ? (
-                <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 text-sm shadow-sm">
-                  <span className="font-medium text-slate-600">
+                <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 text-sm shadow-sm dark:border-white/10 dark:bg-neutral-900">
+                  <span className="font-medium text-slate-600 dark:text-neutral-400">
                     Halaman {meta.page} dari {totalPages}
                   </span>
                   <div className="flex items-center gap-2">
@@ -186,13 +186,13 @@ export default function SavedPageClient() {
             </div>
 
             <aside className="space-y-6">
-              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <h2 className="text-lg font-bold text-slate-900">Artikel Terpopuler</h2>
+              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-neutral-900">
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">Artikel Terpopuler</h2>
 
                 {sidebarQuery.isPending ? (
                   <div className="mt-4 space-y-3">
                     {Array.from({ length: 4 }).map((_, index) => (
-                      <div key={index} className="h-10 animate-pulse rounded bg-slate-100" />
+                      <div key={index} className="h-10 animate-pulse rounded bg-slate-100 dark:bg-neutral-800" />
                     ))}
                   </div>
                 ) : trending.length > 0 ? (
@@ -203,24 +203,24 @@ export default function SavedPageClient() {
                           href={`/posts/${post.slug}`}
                           className="block rounded-lg border border-transparent px-2 py-1 transition-colors hover:border-slate-200 hover:bg-slate-50"
                         >
-                          <p className="line-clamp-2 text-sm font-semibold text-slate-800">{post.title}</p>
-                          <p className="mt-1 text-xs text-slate-500">{post._count.likes} suka</p>
+                          <p className="line-clamp-2 text-sm font-semibold text-slate-800 dark:text-neutral-200">{post.title}</p>
+                          <p className="mt-1 text-xs text-slate-500 dark:text-neutral-500">{post._count.likes} suka</p>
                         </Link>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-3 text-sm text-slate-500">Belum ada data populer.</p>
+                  <p className="mt-3 text-sm text-slate-500 dark:text-neutral-500">Belum ada data populer.</p>
                 )}
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <h2 className="text-lg font-bold text-slate-900">Rekomendasi Kategori</h2>
+              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-neutral-900">
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">Rekomendasi Kategori</h2>
 
                 {sidebarQuery.isPending ? (
                   <div className="mt-4 space-y-3">
                     {Array.from({ length: 6 }).map((_, index) => (
-                      <div key={index} className="h-8 animate-pulse rounded bg-slate-100" />
+                      <div key={index} className="h-8 animate-pulse rounded bg-slate-100 dark:bg-neutral-800" />
                     ))}
                   </div>
                 ) : categories.length > 0 ? (
@@ -236,7 +236,7 @@ export default function SavedPageClient() {
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-3 text-sm text-slate-500">Belum ada kategori tersedia.</p>
+                  <p className="mt-3 text-sm text-slate-500 dark:text-neutral-500">Belum ada kategori tersedia.</p>
                 )}
               </div>
             </aside>

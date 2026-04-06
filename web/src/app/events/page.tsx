@@ -66,17 +66,17 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
     const hasResult = response.data.length > 0;
 
     return (
-      <div className="min-h-screen bg-[#f4f7fb] text-slate-800">
+      <div className="min-h-screen bg-[#f4f7fb] text-slate-800 dark:bg-neutral-950 dark:text-neutral-200">
         <Navbar />
 
         <main className="py-8 sm:py-10">
           <Container>
-            <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-7 shadow-sm sm:p-10">
+            <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-7 shadow-sm dark:border-white/10 dark:bg-neutral-900 sm:p-10">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0644C0]">Event Hub</p>
-              <h1 className="mt-3 max-w-3xl text-3xl font-black text-slate-900 sm:text-4xl">
+              <h1 className="mt-3 max-w-3xl text-3xl font-black text-slate-900 dark:text-white sm:text-4xl">
                 Event, campaign, dan storytelling visual dalam satu halaman.
               </h1>
-              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600">
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-neutral-400">
                 Jelajahi event yang sedang berlangsung. Setiap event berisi narasi, album foto, dan artikel pilihan.
               </p>
             </section>
@@ -87,7 +87,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                   {response.data.map((event) => (
                     <article
                       key={event.id}
-                      className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#0644C0]/40 hover:shadow-lg"
+                      className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#0644C0]/40 hover:shadow-lg dark:border-white/10 dark:bg-neutral-900"
                     >
                       <Link href={`/events/${event.slug}`} className="block">
                         <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
@@ -110,17 +110,17 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                           })}
                         </p>
 
-                        <h2 className="line-clamp-2 text-xl font-black leading-tight text-slate-900">
+                        <h2 className="line-clamp-2 text-xl font-black leading-tight text-slate-900 dark:text-white">
                           <Link href={`/events/${event.slug}`} className="hover:text-[#0644C0]">
                             {event.title}
                           </Link>
                         </h2>
 
-                        <p className="line-clamp-3 text-sm leading-relaxed text-slate-600">
+                        <p className="line-clamp-3 text-sm leading-relaxed text-slate-600 dark:text-neutral-400">
                           {event.shortDescription}
                         </p>
 
-                        <div className="flex items-center justify-between border-t border-slate-200 pt-3 text-xs font-semibold text-slate-500">
+                        <div className="flex items-center justify-between border-t border-slate-200 pt-3 text-xs font-semibold text-slate-500 dark:border-white/10 dark:text-neutral-500">
                           <span>{event.articleCount} artikel</span>
                           <span>{event.imageCount} gambar</span>
                         </div>
@@ -129,9 +129,9 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                   ))}
                 </div>
               ) : (
-                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-                  <h2 className="text-xl font-semibold text-slate-900">Belum ada event</h2>
-                  <p className="mt-2 text-sm text-slate-600">
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-white/15 dark:bg-neutral-900">
+                  <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Belum ada event</h2>
+                  <p className="mt-2 text-sm text-slate-600 dark:text-neutral-400">
                     Event akan tampil di sini setelah dipublikasikan oleh superadmin.
                   </p>
                 </div>
@@ -140,7 +140,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
 
             {response.meta.totalPages > 1 ? (
               <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-slate-500 dark:text-neutral-400">
                   Halaman {response.meta.page} dari {response.meta.totalPages}
                 </p>
                 <div className="flex items-center gap-2">
@@ -173,13 +173,13 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
     );
   } catch {
     return (
-      <div className="min-h-screen bg-[#f4f7fb] text-slate-800">
+      <div className="min-h-screen bg-[#f4f7fb] text-slate-800 dark:bg-neutral-950 dark:text-neutral-200">
         <Navbar />
         <main className="py-16">
           <Container>
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-              <h1 className="text-2xl text-slate-900">Gagal memuat event</h1>
-              <p className="mt-2 text-sm text-slate-600">
+            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-neutral-900">
+              <h1 className="text-2xl text-slate-900 dark:text-white">Gagal memuat event</h1>
+              <p className="mt-2 text-sm text-slate-600 dark:text-neutral-400">
                 Server sedang sibuk. Coba refresh halaman beberapa saat lagi.
               </p>
             </div>

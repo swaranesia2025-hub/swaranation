@@ -21,7 +21,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="id" suppressHydrationWarning className={cn('font-sans', oswald.variable, inter.variable)}>
-      <body className="bg-slate-50 text-slate-900 antialiased">
+      <body className="bg-background text-foreground antialiased transition-colors">
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
           <QueryProvider>
             <AuthInitializer>

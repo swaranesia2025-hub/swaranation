@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function SavedPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#f4f7fb]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#f4f7fb] dark:bg-neutral-950" />}>
       <SavedPageClient />
     </Suspense>
   );

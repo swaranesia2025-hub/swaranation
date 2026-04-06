@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useId, useMemo, useState } from 'react';
 import { Bookmark, LayoutDashboard, LogOut, PenSquare, ShieldCheck, User } from 'lucide-react';
 import Container from '@/components/ui/Container';
+import ThemeToggle from '@/components/ThemeToggle';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -187,6 +188,8 @@ export default function Navbar() {
               ) : null}
             </form>
 
+            <ThemeToggle />
+
             <div className="flex items-center gap-2">
               <a
                 href="#"
@@ -243,14 +246,14 @@ export default function Navbar() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="end"
-                  className="w-56 bg-white text-slate-900 ring-slate-200"
+                  className="w-56 bg-white text-slate-900 ring-slate-200 dark:bg-neutral-900 dark:text-neutral-100 dark:ring-white/10"
                 >
                   <DropdownMenuGroup>
-                    <DropdownMenuLabel className="truncate text-sm text-slate-500">
+                    <DropdownMenuLabel className="truncate text-sm text-slate-500 dark:text-neutral-400">
                       {user?.username ? `Halo, ${user.username}` : 'Menu Profil'}
                     </DropdownMenuLabel>
                   </DropdownMenuGroup>
-                  <DropdownMenuSeparator className="bg-slate-200" />
+                  <DropdownMenuSeparator className="bg-slate-200 dark:bg-white/10" />
                   {allowAdminPanel ? (
                     <DropdownMenuItem
                       className="focus:bg-amber-50 focus:text-amber-900"
@@ -284,27 +287,27 @@ export default function Navbar() {
                     </DropdownMenuItem>
                   ) : null}
                   {allowAdminPanel || memberDashboardVisible ? (
-                    <DropdownMenuSeparator className="bg-slate-200" />
+                    <DropdownMenuSeparator className="bg-slate-200 dark:bg-white/10" />
                   ) : null}
                   <DropdownMenuItem
-                    className="focus:bg-slate-100 focus:text-slate-900"
+                    className="focus:bg-slate-100 focus:text-slate-900 dark:focus:bg-white/10 dark:focus:text-white"
                     render={<Link href="/profile" />}
                   >
                     <div className="flex w-full items-center gap-2">
-                      <User className="h-4 w-4 text-slate-500" />
+                      <User className="h-4 w-4 text-slate-500 dark:text-neutral-400" />
                       <span>Profile Saya</span>
                     </div>
                   </DropdownMenuItem>
                   <DropdownMenuItem
-                    className="focus:bg-slate-100 focus:text-slate-900"
+                    className="focus:bg-slate-100 focus:text-slate-900 dark:focus:bg-white/10 dark:focus:text-white"
                     render={<Link href="/saved" />}
                   >
                     <div className="flex w-full items-center gap-2">
-                      <Bookmark className="h-4 w-4 text-slate-500" />
+                      <Bookmark className="h-4 w-4 text-slate-500 dark:text-neutral-400" />
                       <span>Tersimpan</span>
                     </div>
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator className="bg-slate-200" />
+                  <DropdownMenuSeparator className="bg-slate-200 dark:bg-white/10" />
                   <DropdownMenuItem
                     onSelect={(event) => {
                       event.preventDefault();
@@ -328,6 +331,7 @@ export default function Navbar() {
           </div>
 
           <div className="flex items-center gap-2 md:hidden">
+            <ThemeToggle />
             <Link
               href="/articles"
               className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/40 bg-white/10"

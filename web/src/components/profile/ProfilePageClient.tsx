@@ -412,13 +412,13 @@ export default function ProfilePageClient() {
 
   if (isLoadingState) {
     return (
-      <div className="min-h-screen bg-[#f4f7fb] text-slate-800">
+      <div className="min-h-screen bg-[#f4f7fb] text-slate-800 dark:bg-neutral-950 dark:text-neutral-200">
         <Navbar />
         <main className="py-8 sm:py-10">
           <Container>
             <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
-              <Card className="h-[280px] animate-pulse border border-slate-200 bg-slate-100 text-slate-700 ring-slate-200" />
-              <Card className="h-[520px] animate-pulse border border-slate-200 bg-slate-100 text-slate-700 ring-slate-200" />
+              <Card className="h-[280px] animate-pulse border border-slate-200 bg-slate-100 text-slate-700 ring-slate-200 dark:border-white/10 dark:bg-neutral-900 dark:text-neutral-300" />
+              <Card className="h-[520px] animate-pulse border border-slate-200 bg-slate-100 text-slate-700 ring-slate-200 dark:border-white/10 dark:bg-neutral-900 dark:text-neutral-300" />
             </div>
           </Container>
         </main>
@@ -432,14 +432,14 @@ export default function ProfilePageClient() {
 
   if (!profile && profileQuery.isError) {
     return (
-      <div className="min-h-screen bg-[#f4f7fb] text-slate-800">
+      <div className="min-h-screen bg-[#f4f7fb] text-slate-800 dark:bg-neutral-950 dark:text-neutral-200">
         <Navbar />
         <main className="py-14">
           <Container>
-            <Card className="mx-auto max-w-xl border border-slate-200 bg-white text-center text-slate-900 shadow-sm ring-slate-200 dark:border-slate-200 dark:!bg-white dark:text-slate-900">
+            <Card className="mx-auto max-w-xl border border-slate-200 bg-white text-center text-slate-900 shadow-sm ring-slate-200 dark:border-white/10 dark:bg-neutral-900 dark:text-neutral-100">
               <CardHeader>
-                <CardTitle className="text-slate-900">Gagal memuat profil</CardTitle>
-                <CardDescription className="text-slate-600">
+                <CardTitle className="text-slate-900 dark:text-white">Gagal memuat profil</CardTitle>
+                <CardDescription className="text-slate-600 dark:text-neutral-400">
                   Tidak dapat mengambil data profil Anda. Silakan coba lagi.
                 </CardDescription>
               </CardHeader>
@@ -456,15 +456,15 @@ export default function ProfilePageClient() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] text-slate-800">
+    <div className="min-h-screen bg-[#f4f7fb] text-slate-800 dark:bg-neutral-950 dark:text-neutral-200">
       <Navbar />
 
       <main className="py-8 sm:py-10">
         <Container>
           <div className="mb-10 flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between">
             <div>
-              <h1 className="text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">Profile Saya</h1>
-              <p className="mt-2 text-sm text-slate-500 md:text-base">
+              <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white md:text-4xl">Profile Saya</h1>
+              <p className="mt-2 text-sm text-slate-500 dark:text-neutral-400 md:text-base">
                 Kelola informasi akun, foto profil, dan preferensi Anda.
               </p>
             </div>
@@ -478,9 +478,9 @@ export default function ProfilePageClient() {
           <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[280px_1fr]">
             {/* Left Sidebar Profile Information */}
             <div className="flex flex-col gap-6">
-              <Card className="overflow-hidden border-slate-200 bg-white shadow-sm">
+              <Card className="overflow-hidden border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-neutral-900">
                 <CardHeader className="items-center text-center pb-4 pt-8">
-                  <div className="group relative mb-4 flex size-[104px] items-center justify-center overflow-hidden rounded-full ring-4 ring-slate-50">
+                  <div className="group relative mb-4 flex size-[104px] items-center justify-center overflow-hidden rounded-full ring-4 ring-slate-50 dark:ring-white/10">
                     {avatarUrl ? (
                       <Image
                         src={avatarUrl}
@@ -495,20 +495,20 @@ export default function ProfilePageClient() {
                       </div>
                     )}
                   </div>
-                  <CardTitle className="text-xl font-bold text-slate-900">{displayName}</CardTitle>
-                  <p className="text-sm font-medium text-slate-500">@{profile?.username}</p>
-                  <CardDescription className="text-slate-500">{profile?.email}</CardDescription>
+                  <CardTitle className="text-xl font-bold text-slate-900 dark:text-white">{displayName}</CardTitle>
+                  <p className="text-sm font-medium text-slate-500 dark:text-neutral-400">@{profile?.username}</p>
+                  <CardDescription className="text-slate-500 dark:text-neutral-400">{profile?.email}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4 pt-2">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="font-medium text-slate-500">Bergabung</span>
-                    <span className="font-semibold text-slate-700">{memberSince}</span>
+                    <span className="font-medium text-slate-500 dark:text-neutral-400">Bergabung</span>
+                    <span className="font-semibold text-slate-700 dark:text-neutral-200">{memberSince}</span>
                   </div>
-                  <div className="h-px bg-slate-100" />
+                  <div className="h-px bg-slate-100 dark:bg-white/10" />
                   <div>
-                    <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">Bio</h3>
-                    <p className="text-sm leading-relaxed text-slate-600">
-                      {profile?.bio?.trim() ? profile.bio : <span className="italic text-slate-400">Bio masih kosong.</span>}
+                    <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-neutral-500">Bio</h3>
+                    <p className="text-sm leading-relaxed text-slate-600 dark:text-neutral-300">
+                      {profile?.bio?.trim() ? profile.bio : <span className="italic text-slate-400 dark:text-neutral-500">Bio masih kosong.</span>}
                     </p>
                   </div>
                 </CardContent>
@@ -519,22 +519,22 @@ export default function ProfilePageClient() {
             <div className="flex-1">
               <Tabs defaultValue="profile-info" className="w-full">
                 <div className="mb-6 overflow-x-auto pb-2">
-                  <TabsList className="inline-flex h-10 w-max items-center justify-center rounded-md bg-slate-100 p-1 text-slate-500">
+                  <TabsList className="inline-flex h-10 w-max items-center justify-center rounded-md bg-slate-100 p-1 text-slate-500 dark:bg-neutral-900 dark:text-neutral-400">
                     <TabsTrigger 
                       value="profile-info" 
-                      className="inline-flex px-4 py-1.5 text-sm font-medium transition-all data-[active]:bg-white data-[active]:text-slate-900 data-[active]:shadow-sm"
+                      className="inline-flex px-4 py-1.5 text-sm font-medium transition-all data-[active]:bg-white data-[active]:text-slate-900 data-[active]:shadow-sm dark:data-[active]:bg-neutral-800 dark:data-[active]:text-white"
                     >
                       Informasi Profil
                     </TabsTrigger>
                     <TabsTrigger 
                       value="edit-profile" 
-                      className="inline-flex px-4 py-1.5 text-sm font-medium transition-all data-[active]:bg-white data-[active]:text-slate-900 data-[active]:shadow-sm"
+                      className="inline-flex px-4 py-1.5 text-sm font-medium transition-all data-[active]:bg-white data-[active]:text-slate-900 data-[active]:shadow-sm dark:data-[active]:bg-neutral-800 dark:data-[active]:text-white"
                     >
                       Ubah Profil
                     </TabsTrigger>
                     <TabsTrigger 
                       value="change-password" 
-                      className="inline-flex px-4 py-1.5 text-sm font-medium transition-all data-[active]:bg-white data-[active]:text-slate-900 data-[active]:shadow-sm"
+                      className="inline-flex px-4 py-1.5 text-sm font-medium transition-all data-[active]:bg-white data-[active]:text-slate-900 data-[active]:shadow-sm dark:data-[active]:bg-neutral-800 dark:data-[active]:text-white"
                     >
                       Keamanan
                     </TabsTrigger>
@@ -542,9 +542,9 @@ export default function ProfilePageClient() {
                 </div>
 
                   <TabsContent value="profile-info" className="mt-0">
-                    <Card className="border-0 shadow-none ring-1 ring-slate-100 sm:border sm:shadow-sm">
-                      <CardHeader className="border-b border-slate-100 pb-4">
-                        <CardTitle className="text-lg font-semibold text-slate-900">Informasi Dasar</CardTitle>
+                    <Card className="border-0 shadow-none ring-1 ring-slate-100 sm:border sm:shadow-sm dark:border-white/10 dark:bg-neutral-900 dark:ring-white/10">
+                      <CardHeader className="border-b border-slate-100 pb-4 dark:border-white/10">
+                        <CardTitle className="text-lg font-semibold text-slate-900 dark:text-white">Informasi Dasar</CardTitle>
                         <CardDescription>Informasi publik yang dilihat oleh orang lain.</CardDescription>
                       </CardHeader>
                       <CardContent className="space-y-6 pt-6">
@@ -597,9 +597,9 @@ export default function ProfilePageClient() {
                   </TabsContent>
 
                   <TabsContent value="edit-profile" className="mt-0">
-                    <Card className="border-0 shadow-none ring-1 ring-slate-100 sm:border sm:shadow-sm">
-                      <CardHeader className="border-b border-slate-100 pb-4">
-                        <CardTitle className="text-lg font-semibold text-slate-900">Ubah Profil</CardTitle>
+                    <Card className="border-0 shadow-none ring-1 ring-slate-100 sm:border sm:shadow-sm dark:border-white/10 dark:bg-neutral-900 dark:ring-white/10">
+                      <CardHeader className="border-b border-slate-100 pb-4 dark:border-white/10">
+                        <CardTitle className="text-lg font-semibold text-slate-900 dark:text-white">Ubah Profil</CardTitle>
                         <CardDescription>Perbarui nama, foto, atau bio akun Anda.</CardDescription>
                       </CardHeader>
                       <CardContent className="pt-6">
@@ -672,7 +672,7 @@ export default function ProfilePageClient() {
                           </div>
 
                           {isAuthorProfile ? (
-                            <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                            <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-white/10 dark:bg-neutral-950/60">
                               <div>
                                 <p className="text-sm font-semibold text-slate-700">Social Media Author</p>
                                 <p className="text-[11px] text-slate-500">
@@ -739,9 +739,9 @@ export default function ProfilePageClient() {
                   </TabsContent>
 
                   <TabsContent value="change-password" className="mt-0">
-                    <Card className="border-0 shadow-none ring-1 ring-slate-100 sm:border sm:shadow-sm">
-                      <CardHeader className="border-b border-slate-100 pb-4">
-                        <CardTitle className="text-lg font-semibold text-slate-900">Ubah Keamanan</CardTitle>
+                    <Card className="border-0 shadow-none ring-1 ring-slate-100 sm:border sm:shadow-sm dark:border-white/10 dark:bg-neutral-900 dark:ring-white/10">
+                      <CardHeader className="border-b border-slate-100 pb-4 dark:border-white/10">
+                        <CardTitle className="text-lg font-semibold text-slate-900 dark:text-white">Ubah Keamanan</CardTitle>
                         <CardDescription>Jaga keamanan akun dengan kata sandi yang kuat.</CardDescription>
                       </CardHeader>
                       <CardContent className="pt-6">
