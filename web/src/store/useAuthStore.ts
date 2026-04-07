@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { authApi, setAccessToken, User } from '../lib/api';
+import { authApi, getAccessToken, setAccessToken, User } from '../lib/api';
 
 interface AuthState {
   user: User | null;
@@ -50,19 +50,23 @@ export const useAuthStore = create<AuthState>((set) => ({
   initializeAuth: async () => {
     set({ isLoading: true });
 
-    try {
-      const meResponse = await authApi.me();
-      const { user } = meResponse.data;
+    const currentAccessToken = getAccessToken();
 
-      set({
-        user,
-        isLoading: false,
-        isAuthenticated: true,
-      });
+    if (currentAccessToken) {
+      try {
+        const meResponse = await authApi.me();
+        const { user } = meResponse.data;
 
-      return;
-    } catch {
-      // access token cookie may be expired; continue with refresh token flow
+        set({
+          user,
+          isLoading: false,
+          isAuthenticated: true,
+        });
+
+        return;
+      } catch {
+        // access token could be expired; continue with refresh flow
+      }
     }
 
     try {
