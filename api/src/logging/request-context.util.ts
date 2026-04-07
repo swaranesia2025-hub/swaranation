@@ -18,7 +18,7 @@ interface RequestUserLike {
 }
 
 export function getRequestUserIdentifier(request: Request): string | null {
-  const user = request.user as RequestUserLike | undefined;
+  const user = (request as Request & { user?: RequestUserLike }).user;
 
   if (!user) {
     return null;

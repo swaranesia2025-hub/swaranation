@@ -6,7 +6,7 @@
       "src": "src/main.serverless.ts",
       "use": "@vercel/node",
       "config": {
-        "tsconfig": "tsconfig.app.json",
+        "tsconfig": "tsconfig.serverless.json",
         "includeFiles": [
           "../node_modules/.prisma/**/*",
           "../node_modules/@prisma/client/**/*"

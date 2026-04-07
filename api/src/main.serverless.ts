@@ -11,12 +11,27 @@ import type { INestApplication } from '@nestjs/common';
 
 const server = express();
 
+// Register parsers at Express level and disable Nest auto parser registration.
+// This avoids adapter checks that hit deprecated app.router on Express 5.
+server.use(express.json());
+server.use(express.urlencoded({ extended: true }));
+
+server.get('/', (_req, res) => {
+  res.status(200).json({
+    ok: true,
+    message: 'Urgenz API is running',
+    basePath: '/api',
+  });
+});
+
 let app: INestApplication | null = null;
 
 async function bootstrap(): Promise<void> {
   if (app) return;
 
-  app = await NestFactory.create(AppModule, new ExpressAdapter(server));
+  app = await NestFactory.create(AppModule, new ExpressAdapter(server), {
+    bodyParser: false,
+  });
   const appLogger = app.get(AppLoggerService);
   app.useLogger(appLogger);
 
