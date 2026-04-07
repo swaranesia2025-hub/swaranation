@@ -71,11 +71,11 @@ export function getRoleNavigationItems({
     return items;
   }
 
-  if (isAuthenticated) {
+  if (isAuthorRole) {
     items.push({
       id: 'dashboard',
       href: '/dashboard',
-      label: isAuthorRole ? 'Dashboard Author' : 'Dashboard',
+      label: 'Dashboard Author',
       isActive: pathMatches(pathname, '/dashboard'),
     });
   }

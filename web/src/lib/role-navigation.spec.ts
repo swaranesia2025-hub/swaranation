@@ -17,7 +17,7 @@ describe('getRoleNavigationItems', () => {
     expect(labels).not.toContain('Dashboard Superadmin');
   });
 
-  it('adds member dashboard for authenticated USER role', () => {
+  it('does not add dashboard for authenticated USER role', () => {
     const items = getRoleNavigationItems({
       pathname: '/dashboard',
       isAuthenticated: true,
@@ -26,7 +26,8 @@ describe('getRoleNavigationItems', () => {
 
     const labels = items.map((item) => item.label);
 
-    expect(labels).toContain('Dashboard');
+    expect(labels).not.toContain('Dashboard');
+    expect(labels).not.toContain('Dashboard Author');
     expect(labels).not.toContain('Kelola Artikel');
     expect(labels).not.toContain('Dashboard Superadmin');
   });
@@ -40,7 +41,7 @@ describe('getRoleNavigationItems', () => {
 
     const labels = items.map((item) => item.label);
 
-    expect(labels).toContain('Dashboard');
+    expect(labels).toContain('Dashboard Author');
     expect(labels).not.toContain('Kelola Artikel');
     expect(labels).not.toContain('Dashboard Superadmin');
   });
@@ -56,6 +57,7 @@ describe('getRoleNavigationItems', () => {
 
     expect(labels).toContain('Dashboard Superadmin');
     expect(labels).not.toContain('Dashboard');
+    expect(labels).not.toContain('Dashboard Author');
     expect(labels).not.toContain('Kelola Artikel');
   });
 

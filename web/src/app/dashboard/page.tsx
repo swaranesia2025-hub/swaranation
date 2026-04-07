@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 import Navbar from '@/components/layout/Navbar';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,10 +10,25 @@ import { isSuperadmin } from '@/lib/roles';
 import { useAuthStore } from '@/store/useAuthStore';
 
 function DashboardContent() {
+  const router = useRouter();
   const { user } = useAuthStore();
   const normalizedRole = String(user?.role ?? '').toUpperCase();
   const isAuthor = normalizedRole === 'AUTHOR';
   const allowAdminPanel = isSuperadmin(user?.role);
+
+  useEffect(() => {
+    if (allowAdminPanel) {
+      return;
+    }
+
+    if (!isAuthor) {
+      router.replace('/profile');
+    }
+  }, [allowAdminPanel, isAuthor, router]);
+
+  if (!allowAdminPanel && !isAuthor) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-[#f4f7fb] text-slate-900">

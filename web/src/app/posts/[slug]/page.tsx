@@ -115,22 +115,6 @@ const TikTokIcon = () => (
   </svg>
 );
 
-function formatViewCount(value: number) {
-  if (!Number.isFinite(value) || value < 0) {
-    return '0';
-  }
-
-  if (value >= 1_000_000) {
-    return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
-  }
-
-  if (value >= 1_000) {
-    return `${(value / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
-  }
-
-  return String(value);
-}
-
 export default function PostDetailPage() {
   const params = useParams<{ slug: string }>();
   const slug = params?.slug;
@@ -347,9 +331,6 @@ export default function PostDetailPage() {
                     Diterbitkan pada {new Date(post.publishedAt ?? post.createdAt).toLocaleDateString('id-ID', {
                       day: 'numeric', month: 'long', year: 'numeric'
                     })}
-                  </span>
-                  <span className="text-slate-600 font-semibold text-sm">
-                    👁 {formatViewCount(post.views)} views
                   </span>
                 </div>
 

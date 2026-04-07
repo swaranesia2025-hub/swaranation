@@ -114,7 +114,7 @@ export default function AuthorMyArticlesPage() {
         return;
       }
 
-      router.replace('/dashboard');
+      router.replace('/profile');
       return;
     }
 

@@ -230,7 +230,7 @@ export default function AuthorPostsPage() {
         return;
       }
 
-      router.replace('/dashboard');
+      router.replace('/profile');
       return;
     }
 

@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useId, useMemo, useState } from 'react';
-import { Bookmark, LayoutDashboard, LogOut, PenSquare, ShieldCheck, User } from 'lucide-react';
+import { Bookmark, LogOut, PenSquare, ShieldCheck, User } from 'lucide-react';
 import Container from '@/components/ui/Container';
 import ThemeToggle from '@/components/ThemeToggle';
 import {
@@ -33,8 +33,8 @@ export default function Navbar() {
 
   const allowAdminPanel = isAuthenticated && isSuperadmin(user?.role);
   const isAuthorRole = isAuthenticated && String(user?.role ?? '').toUpperCase() === 'AUTHOR';
-  const memberDashboardVisible = isAuthenticated && !allowAdminPanel;
-  const memberDashboardLabel = isAuthorRole ? 'Dashboard Author' : 'Dashboard';
+  const memberDashboardVisible = isAuthorRole;
+  const memberDashboardLabel = 'Dashboard Author';
 
   const primaryNavItems = useMemo(
     () =>
@@ -275,12 +275,8 @@ export default function Navbar() {
                       render={<Link href="/dashboard" />}
                     >
                       <div className="flex w-full items-center gap-2">
-                        {isAuthorRole ? (
-                          <PenSquare className="h-4 w-4 text-cyan-700" />
-                        ) : (
-                          <LayoutDashboard className="h-4 w-4 text-slate-500" />
-                        )}
-                        <span className={isAuthorRole ? 'font-semibold text-cyan-900' : ''}>
+                        <PenSquare className="h-4 w-4 text-cyan-700" />
+                        <span className="font-semibold text-cyan-900">
                           {memberDashboardLabel}
                         </span>
                       </div>

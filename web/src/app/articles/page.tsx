@@ -1,6 +1,7 @@
 
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import ScrollToTop from '@/components/ScrollToTop';
 import ArticleListItem from '@/components/blog/ArticleListItem';
 import ArticleSidebar from '@/components/blog/ArticleSidebar';
 import Pagination from '@/components/blog/Pagination';
@@ -85,6 +86,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
 
     return (
       <div className="min-h-screen bg-[#f4f7fb] text-slate-800 dark:bg-neutral-950 dark:text-neutral-200">
+        <ScrollToTop />
         <Navbar />
 
         <main className="py-8 sm:py-10">
@@ -150,6 +152,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
   } catch {
     return (
       <div className="min-h-screen bg-[#f4f7fb] text-slate-800 dark:bg-neutral-950 dark:text-neutral-200">
+        <ScrollToTop />
         <Navbar />
         <main className="py-16">
           <Container>
