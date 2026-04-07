@@ -309,11 +309,10 @@ export default function Navbar() {
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="bg-slate-200 dark:bg-white/10" />
                   <DropdownMenuItem
-                    onSelect={(event) => {
-                      event.preventDefault();
+                    onClick={() => {
                       void handleLogout();
                     }}
-                    className="flex items-center gap-2 text-red-600 focus:bg-red-50 focus:text-red-700"
+                    className="flex cursor-pointer items-center gap-2 text-red-600 focus:bg-red-50 focus:text-red-700"
                   >
                     <LogOut className="h-4 w-4" />
                     <span>{isLoggingOut ? 'Keluar...' : 'Keluar'}</span>
