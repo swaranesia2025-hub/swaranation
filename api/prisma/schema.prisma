@@ -287,6 +287,8 @@ model Comment {
   authorId   String
   parentId   String?
   isApproved Boolean  @default(true)
+  isDeleted  Boolean  @default(false)
+  deletedAt  DateTime?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -298,6 +300,7 @@ model Comment {
   @@index([postId, createdAt(sort: Desc)])
   @@index([authorId, createdAt(sort: Desc)])
   @@index([parentId])
+  @@index([parentId, createdAt, id])
   @@map("comments")
 }
 
