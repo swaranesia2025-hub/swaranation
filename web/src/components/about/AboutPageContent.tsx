@@ -121,16 +121,15 @@ export default function AboutPageContent() {
               <Card className="relative overflow-hidden border-white/30 bg-white/12 text-white backdrop-blur-md transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_25px_65px_-35px_rgba(2,6,23,0.95)]">
                 <CardHeader className="pb-3 text-center">
                   <CardTitle className="text-xl text-white">Urgenz</CardTitle>
-                  <CardDescription className="text-white/80">Modern Blog Platform</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col items-center gap-4 pb-7">
-                  <div className="flex h-24 w-24 items-center justify-center rounded-3xl border border-white/30 bg-white/95 shadow-2xl shadow-[#0c3aa4]/50 transition-transform duration-300 group-hover:scale-[1.03]">
+                  <div className="flex h-24 w-24 items-center justify-center  transition-transform duration-300 group-hover:scale-[1.03]">
                     <Image
                       src="/urgenz-logo.png"
                       alt="Logo Urgenz"
                       width={180}
                       height={80}
-                      className="h-10 w-auto object-contain"
+                      className="h-24 w-auto object-contain"
                       priority
                     />
                   </div>

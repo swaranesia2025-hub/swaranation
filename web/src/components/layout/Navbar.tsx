@@ -23,6 +23,10 @@ import { buildTagHref, extractTagSlugFromSearchInput } from '@/lib/tag-utils';
 import { useAuthStore } from '@/store/useAuthStore';
 
 export default function Navbar() {
+  const instagramUrl = 'https://www.instagram.com/urgenz.id/';
+  const tiktokUrl = 'https://www.tiktok.com/@urgenz.id';
+  const emailUrl = 'mailto:urgenzindonesia@gmail.com';
+
   const router = useRouter();
   const pathname = usePathname();
   const searchHintId = useId();
@@ -130,7 +134,7 @@ export default function Navbar() {
                 alt="Urgenz Logo"
                 width={100}
                 height={40}
-                className="h-10 w-auto object-contain"
+                className="h-12 w-auto object-contain"
                 priority
               />
             </Link>
@@ -192,7 +196,9 @@ export default function Navbar() {
 
             <div className="flex items-center gap-2">
               <a
-                href="#"
+                href={instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#0644C0] transition-transform hover:scale-105"
                 aria-label="Instagram"
               >
@@ -203,7 +209,9 @@ export default function Navbar() {
                 </svg>
               </a>
               <a
-                href="#"
+                href={tiktokUrl}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#0644C0] transition-transform hover:scale-105"
                 aria-label="TikTok"
               >
@@ -213,7 +221,7 @@ export default function Navbar() {
                 </svg>
               </a>
               <a
-                href="#"
+                href={emailUrl}
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#0644C0] transition-transform hover:scale-105"
                 aria-label="Email"
               >

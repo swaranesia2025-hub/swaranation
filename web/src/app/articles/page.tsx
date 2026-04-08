@@ -2,6 +2,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import ScrollToTop from '@/components/ScrollToTop';
+import ArticleListContainer from '@/components/blog/ArticleListContainer';
 import ArticleListItem from '@/components/blog/ArticleListItem';
 import ArticleSidebar from '@/components/blog/ArticleSidebar';
 import Pagination from '@/components/blog/Pagination';
@@ -9,6 +10,7 @@ import Navbar from '@/components/layout/Navbar';
 import SiteFooter from '@/components/layout/SiteFooter';
 import { Button } from '@/components/ui/button';
 import Container from '@/components/ui/Container';
+import { Skeleton } from '@/components/ui/skeleton';
 import { footerLinkGroups, socialLinks } from '@/data/site-config';
 import { getArticles, getCategories } from '@/lib/api';
 import { buildArticlesHref, normalizeArticleDateParam } from '@/lib/articles-query';
@@ -102,36 +104,59 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
             </section>
 
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-8 mt-8">
-              <div className="flex flex-col gap-6">
-                {hasResult ? (
-                  <div className="space-y-5">
-                    {postsResponse.data.map((post) => (
-                      <ArticleListItem key={post.id} post={post} />
-                    ))}
+              <ArticleListContainer
+                fallback={
+                  <div className="flex flex-col gap-6">
+                    <div className="space-y-5">
+                      {Array.from({ length: 4 }).map((_, index) => (
+                        <div key={index} className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-neutral-900">
+                          <div className="grid gap-4 md:grid-cols-[280px_minmax(0,1fr)]">
+                            <Skeleton className="h-40 rounded-xl" />
+                            <div className="space-y-3">
+                              <Skeleton className="h-4 w-40" />
+                              <Skeleton className="h-7 w-full" />
+                              <Skeleton className="h-7 w-4/5" />
+                              <Skeleton className="h-5 w-full" />
+                              <Skeleton className="h-5 w-3/4" />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                ) : (
-                  <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-white/15 dark:bg-neutral-900">
-                    <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Tidak ada artikel ditemukan</h2>
-                    <p className="mt-2 text-sm text-slate-600 dark:text-neutral-400">
-                      {date
-                        ? 'Tidak ada artikel yang terbit pada tanggal ini. Coba pilih tanggal lain atau reset filter tanggal.'
-                        : 'Coba ubah kata kunci pencarian atau pilih kategori lain.'}
-                    </p>
-                    <Button asChild className="mt-4 rounded-full px-5">
-                      <Link href={resetHref}>{resetLabel}</Link>
-                    </Button>
-                  </section>
-                )}
+                }
+              >
+                <div className="flex flex-col gap-6">
+                  {hasResult ? (
+                    <div className="space-y-5">
+                      {postsResponse.data.map((post) => (
+                        <ArticleListItem key={post.id} post={post} />
+                      ))}
+                    </div>
+                  ) : (
+                    <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-white/15 dark:bg-neutral-900">
+                      <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Tidak ada artikel ditemukan</h2>
+                      <p className="mt-2 text-sm text-slate-600 dark:text-neutral-400">
+                        {date
+                          ? 'Tidak ada artikel yang terbit pada tanggal ini. Coba pilih tanggal lain atau reset filter tanggal.'
+                          : 'Coba ubah kata kunci pencarian atau pilih kategori lain.'}
+                      </p>
+                      <Button asChild className="mt-4 rounded-full px-5">
+                        <Link href={resetHref}>{resetLabel}</Link>
+                      </Button>
+                    </section>
+                  )}
 
-                <Pagination
-                  currentPage={postsResponse.meta.page}
-                  totalPages={Math.max(1, postsResponse.meta.totalPages)}
-                  search={search}
-                  category={category}
-                  sort={sort}
-                  date={date}
-                />
-              </div>
+                  <Pagination
+                    currentPage={postsResponse.meta.page}
+                    totalPages={Math.max(1, postsResponse.meta.totalPages)}
+                    search={search}
+                    category={category}
+                    sort={sort}
+                    date={date}
+                  />
+                </div>
+              </ArticleListContainer>
 
               <div>
                 <ArticleSidebar
