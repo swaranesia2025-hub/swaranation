@@ -14,18 +14,19 @@ Error `MaxClientsInSessionMode: max clients reached - in Session mode max client
 
 ## Perubahan yang Dilakukan
 
-### 1. `prisma/schema.prisma` — Tambah `directUrl`
+### 1. `prisma/schema.prisma` & `prisma.config.ts` — Prisma v7 Setup
 
-```prisma
-datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")    // pooler — dipakai app
-  directUrl = env("DIRECT_URL")      // direct — dipakai prisma migrate
-}
+Di Prisma v7, pengaturan koneksi dihapus dari `schema.prisma` dan dipindah ke config.
+Karena aplikasi `PrismaService` di-runtime memakai `@prisma/adapter-pg` (yang langsung mengkonsumsi `pool` dengan `DATABASE_URL`), maka kita mengarahkan CLI (Prisma Migrate) untuk selalu memakai `DIRECT_URL`:
+
+**`prisma.config.ts`**
+```typescript
+  datasource: {
+    url: process.env["DIRECT_URL"],
+  },
 ```
 
-> **PENTING**: `directUrl` wajib ada saat `DATABASE_URL` memakai pgBouncer/pooler.
-> Tanpa ini, `prisma migrate` akan gagal dengan error prepared statement.
+> **PENTING**: Prisma Migrate membutuhkan koneksi langsung (bukan via pgBouncer/Session mode), itulah mengapa config Prisma CLI diatur ke `DIRECT_URL`.
 
 ---
 
