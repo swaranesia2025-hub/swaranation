@@ -226,24 +226,28 @@ export class PostService implements OnModuleDestroy {
   }
 
   async findFeatured() {
-    const featured = await this.prisma.post.findFirst({
-      where: {
-        status: 'PUBLISHED',
-        isFeatured: true,
-      },
-      orderBy: [{ publishedAt: 'desc' }, { views: 'desc' }],
-      include: postInclude,
-    });
+    const featured = await this.prisma.withRetry(() =>
+      this.prisma.post.findFirst({
+        where: {
+          status: 'PUBLISHED',
+          isFeatured: true,
+        },
+        orderBy: [{ publishedAt: 'desc' }, { views: 'desc' }],
+        include: postInclude,
+      }),
+    );
 
     if (featured) {
       return this.mapPostRecord(featured);
     }
 
-    const fallback = await this.prisma.post.findFirst({
-      where: { status: 'PUBLISHED' },
-      orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
-      include: postInclude,
-    });
+    const fallback = await this.prisma.withRetry(() =>
+      this.prisma.post.findFirst({
+        where: { status: 'PUBLISHED' },
+        orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+        include: postInclude,
+      }),
+    );
 
     if (!fallback) {
       throw new NotFoundException('Featured post not found');
@@ -255,21 +259,25 @@ export class PostService implements OnModuleDestroy {
   async findTrending(limit: number) {
     const take = Math.min(20, Math.max(1, Number(limit || 5)));
 
-    const data = await this.prisma.post.findMany({
-      where: { status: 'PUBLISHED' },
-      take,
-      orderBy: [{ views: 'desc' }, { publishedAt: 'desc' }],
-      include: postInclude,
-    });
+    const data = await this.prisma.withRetry(() =>
+      this.prisma.post.findMany({
+        where: { status: 'PUBLISHED' },
+        take,
+        orderBy: [{ views: 'desc' }, { publishedAt: 'desc' }],
+        select: postListSelect,
+      }),
+    );
 
-    return data.map((post) => this.mapPostRecord(post));
+    return data.map((post) => this.mapPostListRecord(post));
   }
 
   async findBySlug(slug: string) {
-    const post = await this.prisma.post.findFirst({
-      where: { slug, status: 'PUBLISHED' },
-      include: postInclude,
-    });
+    const post = await this.prisma.withRetry(() =>
+      this.prisma.post.findFirst({
+        where: { slug, status: 'PUBLISHED' },
+        include: postInclude,
+      }),
+    );
 
     if (!post) {
       throw new NotFoundException('Post not found');

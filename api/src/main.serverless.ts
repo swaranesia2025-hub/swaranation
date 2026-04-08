@@ -7,7 +7,6 @@ import cookieParser from 'cookie-parser';
 import { AppLoggerService } from './logging/app-logger.service';
 import { ExpressAdapter } from '@nestjs/platform-express';
 import express from 'express';
-import type { INestApplication } from '@nestjs/common';
 
 const server = express();
 
@@ -15,6 +14,11 @@ const server = express();
 // This avoids adapter checks that hit deprecated app.router on Express 5.
 server.use(express.json());
 server.use(express.urlencoded({ extended: true }));
+
+// Suppress noisy 404s for common browser/crawler asset requests.
+server.get(['/favicon.ico', '/favicon.png', '/robots.txt'], (_req, res) => {
+  res.status(204).end();
+});
 
 server.get('/', (_req, res) => {
   res.status(200).json({
@@ -24,12 +28,15 @@ server.get('/', (_req, res) => {
   });
 });
 
-let app: INestApplication | null = null;
+// ---------------------------------------------------------------------------
+// Store a single init promise (not just a boolean flag) so that concurrent
+// cold-start requests both await the SAME bootstrap instead of racing to
+// create two NestJS application instances.
+// ---------------------------------------------------------------------------
+let initPromise: Promise<void> | null = null;
 
 async function bootstrap(): Promise<void> {
-  if (app) return;
-
-  app = await NestFactory.create(AppModule, new ExpressAdapter(server), {
+  const app = await NestFactory.create(AppModule, new ExpressAdapter(server), {
     bodyParser: false,
   });
   const appLogger = app.get(AppLoggerService);
@@ -93,6 +100,15 @@ export default async function handler(
   req: express.Request,
   res: express.Response,
 ): Promise<void> {
-  await bootstrap();
+  // Reuse or create the single init promise.
+  // On a failed bootstrap, reset so the next invocation can retry.
+  if (!initPromise) {
+    initPromise = bootstrap().catch((err: unknown) => {
+      initPromise = null;
+      throw err;
+    });
+  }
+
+  await initPromise;
   server(req, res);
 }
