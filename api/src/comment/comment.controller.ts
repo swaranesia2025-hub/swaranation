@@ -3,6 +3,7 @@ import { CommentService } from './comment.service';
 import {
   CreateCommentDto,
   ListCommentQueryDto,
+  ListReplyQueryDto,
   UpdateCommentDto,
 } from './dto/create-comment.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -23,6 +24,15 @@ export class CommentController {
     @Query() query: ListCommentQueryDto,
   ) {
     return this.commentService.findByPost(postId, query);
+  }
+
+  @Public()
+  @Get('comments/:commentId/replies')
+  findReplies(
+    @Param('commentId') commentId: string,
+    @Query() query: ListReplyQueryDto,
+  ) {
+    return this.commentService.findReplies(commentId, query);
   }
 
   @Post('posts/:postId/comments')
