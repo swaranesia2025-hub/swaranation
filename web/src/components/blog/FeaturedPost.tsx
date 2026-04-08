@@ -16,19 +16,19 @@ export default function FeaturedPost({
     'https://placehold.co/1280x840/e8f0ff/0f172a?text=Featured+Post';
 
   return (
-    <article className="grid items-center gap-8 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm md:p-8 lg:grid-cols-2 lg:gap-10">
+    <article className="grid items-center gap-8 rounded-3xl border border-slate-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 p-5 shadow-sm md:p-8 lg:grid-cols-2 lg:gap-10">
       <div className="order-2 space-y-4 lg:order-1">
         <CategoryBadge label={post.category} href={`/categories/${post.category.toLowerCase()}`} active />
 
-        <h2 className={`line-clamp-2 text-3xl leading-tight font-bold text-slate-900 sm:text-4xl ${headingClassName}`}>
+        <h2 className={`line-clamp-2 text-3xl leading-tight font-bold text-slate-900 dark:text-white sm:text-4xl ${headingClassName}`}>
           {post.title}
         </h2>
 
-        <p className="line-clamp-4 text-base leading-relaxed text-slate-600">
+        <p className="line-clamp-4 text-base leading-relaxed text-slate-600 dark:text-slate-300">
           {post.excerpt}
         </p>
 
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500 dark:text-slate-400">
           <span>{post.author}</span>
           <span>•</span>
           <span>{post.publishedAt}</span>
@@ -50,7 +50,7 @@ export default function FeaturedPost({
 
       <Link
         href={post.href}
-        className="order-1 block overflow-hidden rounded-2xl bg-slate-100 lg:order-2"
+        className="order-1 block overflow-hidden rounded-2xl bg-slate-100 dark:bg-neutral-800 lg:order-2"
       >
         <div className="relative min-h-[320px] w-full">
           <Image

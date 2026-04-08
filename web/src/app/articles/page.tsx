@@ -103,7 +103,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
               </div>
             </section>
 
-            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-8 mt-8">
+            <div className="flex flex-col-reverse lg:grid lg:grid-cols-[minmax(0,1fr)_320px] gap-8 mt-8">
               <ArticleListContainer
                 fallback={
                   <div className="flex flex-col gap-6">

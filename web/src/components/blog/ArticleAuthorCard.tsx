@@ -135,7 +135,7 @@ export default function ArticleAuthorCard({
 
   return (
     <>
-      <Card className="border-slate-200 shadow-none transition-colors hover:border-[#0644C0]/40">
+      <Card className="border-[#0644C0]/40 shadow-none transition-colors">
         <button
           type="button"
           onClick={() => setOpen(true)}

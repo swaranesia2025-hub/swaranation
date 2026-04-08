@@ -89,6 +89,8 @@ type ReplyListResponse = {
   };
 };
 
+import { Send, MessageCircle, Copy, Bookmark } from 'lucide-react';
+
 const ShareIconFB = () => (
   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
     <circle cx="12" cy="12" r="12" fill="#1877F2"/>
@@ -103,31 +105,18 @@ const ShareIconX = () => (
   </svg>
 );
 
-const ShareIconTelegram = () => (
-  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="12" cy="12" r="12" fill="#0088CC"/>
-    <path d="M16.5 8L6.5 12L9.5 13L10.5 16.5L12 14.5L14.5 16L16.5 8Z" fill="white"/>
-  </svg>
-);
-
+const ShareIconTelegram = () => <Send size={28} className="fill-[#0088CC] text-white" />;
 const ShareIconWA = () => (
   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
     <circle cx="12" cy="12" r="12" fill="#25D366"/>
-    <path d="M12 6C9 6 6.5 8.4 6.5 11.4C6.5 12.6 6.9 13.6 7.5 14.5L6.5 17.5L9.6 16.5C10.3 17 11.1 17.2 12 17.2C15 17.2 17.5 14.7 17.5 11.7C17.5 8.7 15 6 12 6ZM14.9 14.1L12.5 12.8L12 13.1C11.5 13 11 12.4 10.5 11.5L11 10.9L10 8.6L8.8 9.3C8.7 9.8 9 11 10.2 12.5C11.1 13.8 12.5 14.5 13.2 14.6L14.9 14.1Z" fill="white"/>
+    <path fillRule="evenodd" clipRule="evenodd" d="M12 5.86c-3.141 0-5.69 2.502-5.69 5.586 0 1.096.323 2.153.945 3.03l-1.025 3.65 3.864-1l.09.053c.84.49 1.83.748 2.822.748 3.14 0 5.688-2.503 5.688-5.587 0-3.085-2.548-5.586-5.688-5.586l-.006.005zm0 1.258a4.33 4.33 0 0 1 4.316 4.33c0 2.385-1.936 4.321-4.322 4.321-.767 0-1.523-.205-2.2-.594l-.157-.091-1.638.425.435-1.56-.1-.157c-.417-.655-.638-1.424-.638-2.203 0-2.385 1.936-4.322 4.316-4.322l-.012-.149zm2.348 6.425c-.13-.064-.783-.377-.905-.42-.124-.044-.213-.065-.303.064-.088.13-.343.42-.42.506-.078.087-.156.097-.285.033-.13-.065-.56-.202-1.066-.646-.395-.347-.663-.775-.742-.906-.078-.13-.008-.201.056-.265.058-.057.13-.146.195-.219.066-.073.087-.123.13-.206.044-.083.022-.158-.01-.223-.034-.065-.304-.716-.416-.979-.11-.257-.22-.222-.303-.226l-.257-.004c-.088 0-.233.032-.355.163-.122.13-.466.446-.466 1.087s.477 1.26.544 1.348c.07.087.938 1.408 2.27 1.966.317.132.564.21.758.27.319.097.61.083.84.05.257-.037.784-.314.896-.617.112-.304.112-.562.078-.617-.033-.053-.122-.085-.252-.15v.006z" fill="white"/>
   </svg>
 );
 
-const CopyIcon = () => (
-   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="9" y="9" width="9" height="9" rx="2" stroke="black" strokeWidth="1.5" />
-      <path d="M7 15V7h8" stroke="black" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-   </svg>
-);
+const CopyIcon = () => <Copy size={28} className="stroke-black dark:stroke-white" />;
 
-const BookmarkIcon = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M6 6C6 4.89543 6.89543 4 8 4H16C17.1046 4 18 4.89543 18 6V21L12 17L6 21V6Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
+const BookmarkIcon = ({ filled }: { filled?: boolean }) => (
+  <Bookmark size={28} className={filled ? "fill-current" : ""} />
 );
 
 const InstagramIcon = () => (
@@ -176,6 +165,45 @@ export default function PostDetailPage() {
     liked: false,
     bookmarked: false,
   });
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const handleShare = (platform: 'fb' | 'x' | 'tele' | 'wa') => {
+    if (typeof window === 'undefined') return;
+    const currentUrl = window.location.href;
+    const encodeUrl = encodeURIComponent(currentUrl);
+    const textTitle = post ? encodeURIComponent(post.title) : '';
+    
+    let shareUrl = '';
+    switch (platform) {
+      case 'fb':
+        shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeUrl}`;
+        break;
+      case 'x':
+        shareUrl = `https://twitter.com/intent/tweet?url=${encodeUrl}&text=${textTitle}`;
+        break;
+      case 'tele':
+        shareUrl = `https://t.me/share/url?url=${encodeUrl}&text=${textTitle}`;
+        break;
+      case 'wa':
+        shareUrl = `https://api.whatsapp.com/send?text=${textTitle} ${encodeUrl}`;
+        break;
+    }
+    
+    if (shareUrl) {
+      window.open(shareUrl, '_blank', 'noopener,noreferrer,width=600,height=400');
+    }
+  };
+
+  const handleCopyLink = async () => {
+    if (typeof window === 'undefined') return;
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy', err);
+    }
+  };
 
   const resetReplyState = () => {
     setExpandedReplies({});
@@ -468,19 +496,19 @@ export default function PostDetailPage() {
     return (
       <div
         key={comment.id}
-        className={`rounded-xl border border-slate-100 bg-slate-50/50 p-5 ${comment.depth > 0 ? 'ml-8' : ''}`}
+        className={`rounded-xl border border-slate-100 dark:border-neutral-800 bg-slate-50/50 dark:bg-neutral-900/50 p-5 ${comment.depth > 0 ? 'ml-8' : ''}`}
       >
         <div className="flex items-start gap-3 mb-2">
-          <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-neutral-800 flex items-center justify-center shrink-0">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M20 21V19C20 17.9391 19.5786 16.9217 18.8284 16.1716C18.0783 15.4214 17.0609 15 16 15H8C6.93913 15 5.92172 15.4214 5.17157 16.1716C4.42143 16.9217 4 17.9391 4 19V21" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="M12 11C14.2091 11 16 9.20914 16 7C16 4.79086 14.2091 3 12 3C9.79086 3 8 4.79086 8 7C8 9.20914 9.79086 11 12 11Z" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M20 21V19C20 17.9391 19.5786 16.9217 18.8284 16.1716C18.0783 15.4214 17.0609 15 16 15H8C6.93913 15 5.92172 15.4214 5.17157 16.1716C4.42143 16.9217 4 17.9391 4 19V21" className="stroke-slate-500 dark:stroke-slate-400" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M12 11C14.2091 11 16 9.20914 16 7C16 4.79086 14.2091 3 12 3C9.79086 3 8 4.79086 8 7C8 9.20914 9.79086 11 12 11Z" className="stroke-slate-500 dark:stroke-slate-400" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
           </div>
 
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-slate-900">{comment.author.username}</p>
-            <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="text-sm font-semibold text-slate-900 dark:text-white">{comment.author.username}</p>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-3 gap-y-1">
               <span>
                 {new Date(comment.createdAt).toLocaleDateString('id-ID', {
                   day: 'numeric',
@@ -493,7 +521,7 @@ export default function PostDetailPage() {
                 <button
                   type="button"
                   onClick={() => setReplyTarget((current) => (current?.id === comment.id ? null : { id: comment.id, depth: comment.depth }))}
-                  className="text-[#0644C0] font-semibold hover:underline"
+                  className="text-[#0644C0] dark:text-blue-400 font-semibold hover:underline"
                 >
                   Balas
                 </button>
@@ -503,7 +531,7 @@ export default function PostDetailPage() {
                 <button
                   type="button"
                   onClick={() => void handleToggleReplies(comment)}
-                  className="text-slate-600 font-semibold hover:underline"
+                  className="text-slate-600 dark:text-slate-400 font-semibold hover:underline"
                 >
                   {isExpanded ? 'Sembunyikan balasan' : `Lihat balasan (${comment.replyCount})`}
                 </button>
@@ -512,7 +540,7 @@ export default function PostDetailPage() {
           </div>
         </div>
 
-        <p className={`text-sm whitespace-pre-wrap ml-11 ${comment.isDeleted ? 'italic text-slate-400' : 'text-slate-700'}`}>
+        <p className={`text-sm whitespace-pre-wrap ml-11 ${comment.isDeleted ? 'italic text-slate-400' : 'text-slate-700 dark:text-slate-300'}`}>
           {comment.content}
         </p>
 
@@ -527,7 +555,7 @@ export default function PostDetailPage() {
                 }))
               }
               placeholder="Tulis balasan..."
-              className="w-full h-24 rounded-lg bg-white border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0644C0]/20 focus:border-[#0644C0] resize-none"
+              className="w-full h-24 rounded-lg bg-white dark:bg-neutral-900 border border-slate-300 dark:border-neutral-700 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0644C0]/20 focus:border-[#0644C0] resize-none"
             />
             <div className="flex items-center gap-2">
               <button
@@ -541,7 +569,7 @@ export default function PostDetailPage() {
               <button
                 type="button"
                 onClick={() => setReplyTarget(null)}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
+                className="rounded-lg border border-slate-300 dark:border-neutral-700 px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-neutral-800 transition-colors"
               >
                 Batal
               </button>
@@ -552,7 +580,7 @@ export default function PostDetailPage() {
         {isExpanded && (
           <div className="mt-4 space-y-3">
             {isLoadingReplies && replies.length === 0 ? (
-              <p className="ml-11 text-xs text-slate-500">Memuat balasan...</p>
+              <p className="ml-11 text-xs text-slate-500 dark:text-slate-400">Memuat balasan...</p>
             ) : null}
 
             {replies.map((reply) => renderCommentCard(reply))}
@@ -563,7 +591,7 @@ export default function PostDetailPage() {
                   type="button"
                   onClick={() => void handleLoadMoreReplies(comment.id)}
                   disabled={Boolean(loadingRepliesByParent[comment.id])}
-                  className="text-xs font-semibold text-[#0644C0] hover:underline disabled:opacity-50"
+                  className="text-xs font-semibold text-[#0644C0] dark:text-blue-400 hover:underline disabled:opacity-50"
                 >
                   {loadingRepliesByParent[comment.id] ? 'Memuat...' : 'Lihat balasan lainnya'}
                 </button>
@@ -576,92 +604,103 @@ export default function PostDetailPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-slate-800">
+    <div className="min-h-screen bg-white dark:bg-neutral-950 text-slate-800 dark:text-neutral-200">
       <Navbar />
 
       <main className="py-8">
         <Container>
           {loading ? (
             <div className="mt-6 space-y-4 animate-pulse max-w-4xl">
-              <div className="h-8 bg-slate-200 rounded w-1/4" />
-              <div className="h-14 bg-slate-200 rounded w-3/4" />
-              <div className="h-96 bg-slate-200 rounded" />
-              <div className="h-4 bg-slate-200 rounded w-1/3" />
+              <div className="h-8 bg-slate-200 dark:bg-neutral-800 rounded w-1/4" />
+              <div className="h-14 bg-slate-200 dark:bg-neutral-800 rounded w-3/4" />
+              <div className="h-96 bg-slate-200 dark:bg-neutral-800 rounded" />
+              <div className="space-y-4 pt-4">
+                <div className="h-4 bg-slate-200 dark:bg-neutral-800 rounded w-full" />
+                <div className="h-4 bg-slate-200 dark:bg-neutral-800 rounded w-full" />
+                <div className="h-4 bg-slate-200 dark:bg-neutral-800 rounded w-10/12" />
+                <div className="h-4 bg-slate-200 dark:bg-neutral-800 rounded w-full" />
+                <div className="h-4 bg-slate-200 dark:bg-neutral-800 rounded w-11/12" />
+              </div>
             </div>
           ) : !post ? (
-            <div className="mt-10 p-12 rounded-2xl border border-dashed border-slate-300 text-center text-slate-500">
+            <div className="mt-10 p-12 rounded-2xl border border-dashed border-slate-300 dark:border-neutral-700 text-center text-slate-500 dark:text-slate-400">
               Artikel tidak ditemukan.
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-12">
               <article className="min-w-0">
-                <div className="mb-6 flex items-center gap-2 text-sm text-slate-500">
-                  <Link href="/" className="hover:text-[#0644C0] transition-colors">Beranda</Link>
+                <div className="mb-6 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                  <Link href="/" className="hover:text-[#0644C0] dark:hover:text-blue-400 transition-colors">Beranda</Link>
                   <span>&gt;</span>
-                  <Link href="/articles" className="hover:text-[#0644C0] transition-colors">Artikel</Link>
+                  <Link href="/articles" className="hover:text-[#0644C0] dark:hover:text-blue-400 transition-colors">Artikel</Link>
                 </div>
 
                 <div className="flex items-center gap-4 mb-4">
-                  <span className="bg-[#0644C0] text-white px-3 py-1 text-sm font-semibold rounded-md">
+                  <span className="bg-[#0644C0] dark:bg-blue-600 text-white px-3 py-1 text-sm font-semibold rounded-md">
                     {post.category?.name ?? 'Berlangsung'}
                   </span>
-                  <span className="text-[#0644C0] font-semibold text-sm">
+                  <span className="text-[#0644C0] dark:text-blue-400 font-semibold text-sm">
                     Diterbitkan pada {new Date(post.publishedAt ?? post.createdAt).toLocaleDateString('id-ID', {
                       day: 'numeric', month: 'long', year: 'numeric'
                     })}
                   </span>
                 </div>
 
-                <h1 className="text-4xl lg:text-[2.8rem] font-bold text-slate-900 leading-tight mb-4">
+                <h1 className="text-4xl lg:text-[2.8rem] font-bold text-slate-900 dark:text-white leading-tight mb-4">
                   {post.title}
                 </h1>
 
-                <p className="text-sm text-slate-600 mb-4">
-                  Penulis <span className="font-semibold text-slate-900">{authorDisplayName}</span>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">
+                  Penulis <span className="font-semibold text-slate-900 dark:text-white">{authorDisplayName}</span>
                 </p>
 
-                <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+                <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100 dark:border-neutral-800">
                   <div className="flex items-center gap-2">
-                    <button aria-label="Share on Facebook" className="hover:opacity-80 transition-opacity"><ShareIconFB /></button>
-                    <button aria-label="Share on X" className="hover:opacity-80 transition-opacity"><ShareIconX /></button>
-                    <button aria-label="Share on Telegram" className="hover:opacity-80 transition-opacity"><ShareIconTelegram /></button>
-                    <button aria-label="Share on WhatsApp" className="hover:opacity-80 transition-opacity"><ShareIconWA /></button>
-                    <button aria-label="Copy link" className="hover:opacity-80 transition-opacity"><CopyIcon /></button>
+                    <button aria-label="Share on Facebook" onClick={() => handleShare('fb')} className="hover:opacity-80 transition-opacity"><ShareIconFB /></button>
+                    <button aria-label="Share on X" onClick={() => handleShare('x')} className="hover:opacity-80 transition-opacity"><ShareIconX /></button>
+                    <button aria-label="Share on Telegram" onClick={() => handleShare('tele')} className="hover:opacity-80 transition-opacity"><ShareIconTelegram /></button>
+                    <button aria-label="Share on WhatsApp" onClick={() => handleShare('wa')} className="hover:opacity-80 transition-opacity"><ShareIconWA /></button>
+                    <button aria-label="Copy link" onClick={() => void handleCopyLink()} className="hover:opacity-80 transition-opacity relative group" title={copiedLink ? 'Tersalin!' : 'Salin Tautan'}>
+                      <CopyIcon />
+                      {copiedLink && (
+                        <span className="absolute -top-8 left-1/2 -translate-x-1/2 text-[10px] font-medium bg-slate-800 text-white px-2 py-1 rounded whitespace-nowrap z-10">
+                          Tersalin!
+                        </span>
+                      )}
+                    </button>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center xl:gap-2">
                     <button
                       aria-label="Like post"
                       onClick={() => void handleToggleLike()}
                       disabled={liking}
-                      className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      className={`inline-flex items-center justify-center p-1.5 transition-colors hover:opacity-80 ${
                         interaction.liked
-                          ? 'border-rose-200 bg-rose-50 text-rose-600'
-                          : 'border-slate-200 text-slate-600 hover:border-slate-300'
+                          ? 'text-rose-600 dark:text-rose-400'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill={interaction.liked ? "currentColor" : "none"} xmlns="http://www.w3.org/2000/svg">
-                        <path d="M4.31802 6.31802C2.56066 8.07538 2.56066 10.9246 4.31802 12.682L12.0001 20.364L19.682 12.682C21.4393 10.9246 21.4393 8.07538 19.682 6.31802C17.9246 4.56066 15.0754 4.56066 13.318 6.31802L12.0001 7.63604L10.682 6.31802C8.92462 4.56066 6.07538 4.56066 4.31802 6.31802Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill={interaction.liked ? "currentColor" : "none"} xmlns="http://www.w3.org/2000/svg">
+                        <path d="M4.31802 6.31802C2.56066 8.07538 2.56066 10.9246 4.31802 12.682L12.0001 20.364L19.682 12.682C21.4393 10.9246 21.4393 8.07538 19.682 6.31802C17.9246 4.56066 15.0754 4.56066 13.318 6.31802L12.0001 7.63604L10.682 6.31802C8.92462 4.56066 6.07538 4.56066 4.31802 6.31802Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                       </svg>
-                      <span>{interaction.likes}</span>
                     </button>
                     <button
                       aria-label="Bookmark post"
                       onClick={() => void handleToggleBookmark()}
                       disabled={bookmarking}
-                      className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      className={`inline-flex items-center justify-center p-1.5 transition-colors hover:opacity-80 ${
                         interaction.bookmarked
-                          ? 'border-[#0644C0]/25 bg-blue-50 text-[#0644C0]'
-                          : 'border-slate-200 text-slate-600 hover:border-slate-300'
+                          ? 'text-[#0644C0] dark:text-blue-400'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
-                      <BookmarkIcon />
-                      <span>{interaction.bookmarks}</span>
+                      <BookmarkIcon filled={interaction.bookmarked} />
                     </button>
                   </div>
                 </div>
 
                 {post.thumbnailUrl && (
-                  <div className="relative w-full aspect-[16/9] md:aspect-[21/9] rounded-2xl overflow-hidden mb-8">
+                  <div className="relative w-full aspect-[16/9] md:aspect-[21/9] rounded-2xl overflow-hidden mb-8 bg-slate-100 dark:bg-neutral-800">
                     <Image
                       src={post.thumbnailUrl}
                       alt={post.title}
@@ -674,7 +713,7 @@ export default function PostDetailPage() {
 
                 <ArticleContentViewer content={post.content} className="mb-12 font-article-content" />
 
-                <div className="bg-[#0644C0] text-white rounded-2xl p-8 md:p-10 text-center mb-12 shadow-lg">
+                <div className="bg-[#0644C0] dark:bg-blue-900 border border-transparent dark:border-blue-800 text-white rounded-2xl p-8 md:p-10 text-center mb-12 shadow-lg dark:shadow-none">
                   <h3 className="text-2xl font-bold mb-2">Suka dengan konten ini?</h3>
                   <p className="text-blue-100 text-[1.05rem]">Dapatkan update konten informasi dan berita seputar gen Z setiap hari di media sosial kami!</p>
                   <div className="flex items-center justify-center gap-4 mt-6">
@@ -684,7 +723,7 @@ export default function PostDetailPage() {
                 </div>
 
                 <section className="mb-12">
-                  <h2 className="text-xl font-bold text-slate-900 mb-6">Komentar ({totalComments})</h2>
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-6">Komentar ({totalComments})</h2>
 
                   {comments.length > 0 && (
                     <div className="space-y-4 mb-8">
@@ -695,7 +734,7 @@ export default function PostDetailPage() {
                           type="button"
                           onClick={() => void handleLoadMoreComments()}
                           disabled={loadingMoreComments}
-                          className="text-sm font-semibold text-[#0644C0] hover:underline disabled:opacity-50"
+                          className="text-sm font-semibold text-[#0644C0] dark:text-blue-400 hover:underline disabled:opacity-50"
                         >
                           {loadingMoreComments ? 'Memuat...' : 'Lihat komentar lainnya'}
                         </button>
@@ -703,13 +742,13 @@ export default function PostDetailPage() {
                     </div>
                   )}
 
-                  <h3 className="text-base font-bold text-slate-900 mb-4">Tambah komentarmu</h3>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white mb-4">Tambah komentarmu</h3>
                   {isAuthenticated ? (
                     <div className="space-y-4">
                       <input 
                         type="text" 
                         placeholder="Nama" 
-                        className="w-full rounded-lg bg-white border border-slate-300 px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0644C0]/20 focus:border-[#0644C0]" 
+                        className="w-full rounded-lg bg-white dark:bg-neutral-900 border border-slate-300 dark:border-neutral-700 px-4 py-3 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0644C0]/20 focus:border-[#0644C0]" 
                         disabled 
                         value="Anda sudah login" 
                       />
@@ -717,7 +756,7 @@ export default function PostDetailPage() {
                         value={commentText}
                         onChange={(e) => setCommentText(e.target.value)}
                         placeholder="Komentar"
-                        className="w-full h-32 rounded-lg bg-white border border-slate-300 px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0644C0]/20 focus:border-[#0644C0] resize-none"
+                        className="w-full h-32 rounded-lg bg-white dark:bg-neutral-900 border border-slate-300 dark:border-neutral-700 px-4 py-3 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0644C0]/20 focus:border-[#0644C0] resize-none"
                       />
                       <button
                         onClick={() => void handleSubmitComment()}
@@ -728,8 +767,8 @@ export default function PostDetailPage() {
                       </button>
                     </div>
                   ) : (
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center">
-                      <p className="text-sm text-slate-600 mb-4">Silakan login terlebih dahulu untuk menulis komentar.</p>
+                    <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/50 p-6 text-center">
+                      <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">Silakan login terlebih dahulu untuk menulis komentar.</p>
                       <button onClick={() => openAuthModal('login')} className="inline-block rounded-lg bg-[#0644C0] px-6 py-2 text-sm font-bold text-white hover:bg-[#08399f] transition-colors">
                         Login
                       </button>
@@ -744,8 +783,8 @@ export default function PostDetailPage() {
                     avatarUrl={post.author.avatarUrl}
                   />
 
-                  <div className="rounded-xl border border-slate-200 p-5">
-                    <p className="text-base font-bold text-slate-900 mb-3">Label</p>
+                  <div className="rounded-xl border border-slate-200 dark:border-neutral-800 p-5">
+                    <p className="text-base font-bold text-slate-900 dark:text-white mb-3">Label</p>
                     <div className="flex flex-wrap gap-2">
                       {post.tags.map((tag) => {
                         const slugValue = toTagSlug(tag);
@@ -758,7 +797,7 @@ export default function PostDetailPage() {
                           <Link
                             key={tag}
                             href={`/tags/${slugValue}`}
-                            className="rounded-full bg-blue-50 px-4 py-1.5 text-xs font-semibold text-[#0644C0] transition-colors hover:bg-blue-100"
+                            className="rounded-full bg-blue-50 dark:bg-blue-900/20 px-4 py-1.5 text-xs font-semibold text-[#0644C0] dark:text-blue-400 transition-colors hover:bg-blue-100 dark:hover:bg-blue-900/40"
                           >
                             {tag}
                           </Link>
@@ -767,14 +806,21 @@ export default function PostDetailPage() {
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-slate-200 p-5 flex items-center justify-between">
-                    <p className="text-base font-bold text-slate-900">Bagikan artikel ini</p>
+                  <div className="rounded-xl border border-slate-200 dark:border-neutral-800 p-5 flex items-center justify-between">
+                    <p className="text-base font-bold text-slate-900 dark:text-white">Bagikan artikel ini</p>
                     <div className="flex items-center gap-2">
-                      <button aria-label="Share on Facebook" className="hover:opacity-80 transition-opacity"><ShareIconFB /></button>
-                      <button aria-label="Share on X" className="hover:opacity-80 transition-opacity"><ShareIconX /></button>
-                      <button aria-label="Share on Telegram" className="hover:opacity-80 transition-opacity"><ShareIconTelegram /></button>
-                      <button aria-label="Share on WhatsApp" className="hover:opacity-80 transition-opacity"><ShareIconWA /></button>
-                      <button aria-label="Copy link" className="hover:opacity-80 transition-opacity"><CopyIcon /></button>
+                      <button aria-label="Share on Facebook" onClick={() => handleShare('fb')} className="hover:opacity-80 transition-opacity"><ShareIconFB /></button>
+                      <button aria-label="Share on X" onClick={() => handleShare('x')} className="hover:opacity-80 transition-opacity"><ShareIconX /></button>
+                      <button aria-label="Share on Telegram" onClick={() => handleShare('tele')} className="hover:opacity-80 transition-opacity"><ShareIconTelegram /></button>
+                      <button aria-label="Share on WhatsApp" onClick={() => handleShare('wa')} className="hover:opacity-80 transition-opacity"><ShareIconWA /></button>
+                      <button aria-label="Copy link" onClick={() => void handleCopyLink()} className="hover:opacity-80 transition-opacity relative group" title={copiedLink ? 'Tersalin!' : 'Salin Tautan'}>
+                        <CopyIcon />
+                        {copiedLink && (
+                          <span className="absolute -top-8 left-1/2 -translate-x-1/2 text-[10px] font-medium bg-slate-800 text-white px-2 py-1 rounded whitespace-nowrap z-10">
+                            Tersalin!
+                          </span>
+                        )}
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -783,30 +829,30 @@ export default function PostDetailPage() {
               <aside className="hidden lg:block space-y-8 mt-[104px]">
                 <div className="space-y-8">
                   <div>
-                    <h3 className="text-base font-bold text-[#0644C0] uppercase tracking-wider mb-4 border-l-4 border-[#0644C0] pl-3">
+                    <h3 className="text-base font-bold text-[#0644C0] dark:text-blue-400 uppercase tracking-wider mb-4 border-l-4 border-[#0644C0] dark:border-blue-400 pl-3">
                       TERPOPULER
                     </h3>
                     
                     <ol className="space-y-5">
                       {trending.slice(0, 5).map((tPost, index) => (
                         <li key={tPost.id} className="flex gap-4">
-                          <span className="text-2xl font-bold text-[#0644C0] leading-none shrink-0">
+                          <span className="text-2xl font-bold text-[#0644C0] dark:text-blue-400 leading-none shrink-0">
                             {index + 1}
                           </span>
-                          <Link href={`/posts/${tPost.slug}`} className="text-sm font-semibold text-slate-700 leading-snug hover:text-[#0644C0] transition-colors">
+                          <Link href={`/posts/${tPost.slug}`} className="text-sm font-semibold text-slate-700 dark:text-slate-300 leading-snug hover:text-[#0644C0] dark:hover:text-blue-400 transition-colors">
                             {tPost.title}
                           </Link>
                         </li>
                       ))}
                       {trending.length === 0 && (
-                        <p className="text-sm text-slate-500 italic">Belum ada konten terpopuler.</p>
+                        <p className="text-sm text-slate-500 dark:text-slate-400 italic">Belum ada konten terpopuler.</p>
                       )}
                     </ol>
                   </div>
 
                   {postDetailAd ? (
                     <div>
-                      <h3 className="text-base font-bold text-[#0644C0] uppercase tracking-wider mb-4 border-l-4 border-[#0644C0] pl-3">
+                      <h3 className="text-base font-bold text-[#0644C0] dark:text-blue-400 uppercase tracking-wider mb-4 border-l-4 border-[#0644C0] dark:border-blue-400 pl-3">
                         SPONSORED
                       </h3>
                       <AdsCard
@@ -821,7 +867,7 @@ export default function PostDetailPage() {
                   ) : null}
 
                   <div>
-                    <h3 className="text-base font-bold text-[#0644C0] uppercase tracking-wider mb-4 border-l-4 border-[#0644C0] pl-3">
+                    <h3 className="text-base font-bold text-[#0644C0] dark:text-blue-400 uppercase tracking-wider mb-4 border-l-4 border-[#0644C0] dark:border-blue-400 pl-3">
                       TAG POPULER
                     </h3>
 
@@ -831,14 +877,14 @@ export default function PostDetailPage() {
                           <Link
                             key={tag.id}
                             href={`/tags/${tag.slug}`}
-                            className="rounded-full border border-[#0644C0]/20 bg-[#f3f7ff] px-3 py-1.5 text-xs font-semibold text-[#0644C0] transition-colors hover:bg-[#e8f0ff]"
+                            className="rounded-full border border-[#0644C0]/20 bg-[#f3f7ff] dark:bg-blue-900/20 px-3 py-1.5 text-xs font-semibold text-[#0644C0] dark:text-blue-400 transition-colors hover:bg-[#e8f0ff] dark:hover:bg-blue-900/40"
                           >
                             #{tag.name}
                           </Link>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-sm text-slate-500 italic">Belum ada tag populer.</p>
+                      <p className="text-sm text-slate-500 dark:text-slate-400 italic">Belum ada tag populer.</p>
                     )}
                   </div>
                 </div>

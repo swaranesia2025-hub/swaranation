@@ -110,7 +110,7 @@ export default async function HomePage() {
 
       <main>
         <section className="relative overflow-hidden border-b border-slate-200 bg-[#f8fbff] dark:border-white/10 dark:bg-neutral-950">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(circle_at_top,#dce8ff_0%,rgba(220,232,255,0)_70%)]" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(circle_at_top,#dce8ff_0%,rgba(220,232,255,0)_70%)] dark:hidden" />
           <Container className="relative py-12 sm:py-16">
             <div className="mb-8 max-w-3xl space-y-3 sm:mb-10">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0644C0]">

@@ -44,15 +44,15 @@ export function ArticleCard({ article, className }: ArticleCardProps) {
     <Link
       href={article.href}
       className={[
-        'group flex flex-col overflow-hidden rounded-2xl bg-white',
-        'border border-slate-200/70',
+        'group flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-neutral-900',
+        'border border-slate-200/70 dark:border-neutral-800',
         'shadow-sm transition-all duration-300',
-        'hover:-translate-y-1 hover:shadow-xl hover:border-slate-300',
+        'hover:-translate-y-1 hover:shadow-xl hover:border-slate-300 dark:hover:border-blue-500/50',
         className ?? '',
       ].join(' ')}
     >
       {/* ── Thumbnail ─────────────────────────────────── */}
-      <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100 shrink-0">
+      <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100 dark:bg-neutral-800 shrink-0">
         <Image
           src={article.thumbnail || FALLBACK_THUMBNAIL}
           alt={article.title}
@@ -83,25 +83,25 @@ export function ArticleCard({ article, className }: ArticleCardProps) {
       <div className="flex flex-1 flex-col gap-2 p-4">
         {/* Published date */}
         {article.publishedAt && (
-          <p className="text-[11px] font-medium text-slate-400 tracking-wide">
+          <p className="text-[11px] font-medium text-slate-400 dark:text-slate-500 tracking-wide">
             {article.publishedAt}
           </p>
         )}
 
         {/* Title */}
-        <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-slate-900 transition-colors duration-200 group-hover:text-blue-700">
+        <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-slate-900 dark:text-white transition-colors duration-200 group-hover:text-blue-700 dark:group-hover:text-blue-400">
           {article.title}
         </h3>
 
         {/* Excerpt */}
         {article.excerpt && (
-          <p className="line-clamp-3 text-xs leading-relaxed text-slate-500 mt-0.5">
+          <p className="line-clamp-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400 mt-0.5">
             {article.excerpt}
           </p>
         )}
 
         {/* Read more cue */}
-        <span className="mt-auto pt-2 text-[11px] font-semibold text-blue-600 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+        <span className="mt-auto pt-2 text-[11px] font-semibold text-blue-600 dark:text-blue-400 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
           Baca artikel →
         </span>
       </div>

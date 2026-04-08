@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useId, useMemo, useState } from 'react';
-import { Bookmark, LogOut, PenSquare, ShieldCheck, User } from 'lucide-react';
+import { Bookmark, LogOut, PenSquare, ShieldCheck, User, Mail, Search } from 'lucide-react';
 import Container from '@/components/ui/Container';
 import ThemeToggle from '@/components/ThemeToggle';
 import {
@@ -122,6 +122,7 @@ export default function Navbar() {
 
   const isHashtagSearch = searchInput.trim().startsWith('#');
   const searchTagSlug = extractTagSlugFromSearchInput(searchInput);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   return (
     <header className="sticky top-0 z-50 bg-[#0644C0] text-white shadow-[0_10px_35px_-20px_rgba(2,6,23,0.65)]">
@@ -174,10 +175,7 @@ export default function Navbar() {
                   className="flex h-10 w-12 items-center justify-center rounded-r-md border border-white bg-[#0644C0] text-white transition-colors hover:bg-[#053aa3]"
                   aria-label="Search"
                 >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
-                    <circle cx="11" cy="11" r="7" />
-                    <path d="M20 20l-3.5-3.5" />
-                  </svg>
+                  <Search className="h-5 w-5" strokeWidth="2" />
                 </button>
               </div>
               {isHashtagSearch ? (
@@ -191,8 +189,6 @@ export default function Navbar() {
                 </p>
               ) : null}
             </form>
-
-            <ThemeToggle />
 
             <div className="flex items-center gap-2">
               <a
@@ -225,12 +221,11 @@ export default function Navbar() {
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#0644C0] transition-transform hover:scale-105"
                 aria-label="Email"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                  <polyline points="22,6 12,13 2,6"></polyline>
-                </svg>
+                <Mail size={20} strokeWidth={2.5} />
               </a>
             </div>
+
+            <ThemeToggle />
 
             {isAuthLoading ? (
               <Skeleton className="ml-2 h-10 w-10 rounded-full bg-white/35" />
@@ -334,20 +329,27 @@ export default function Navbar() {
           </div>
 
           <div className="flex items-center gap-2 md:hidden">
-            <ThemeToggle />
-            <Link
-              href="/articles"
+            <button
+              type="button"
+              onClick={() => {
+                setMobileSearchOpen(!mobileSearchOpen);
+                setMenuOpen(false);
+              }}
               className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/40 bg-white/10"
-              aria-label="Search articles"
+              aria-label="Toggle mobile search"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden>
                 <circle cx="11" cy="11" r="7" />
                 <path d="M20 20l-3.5-3.5" />
               </svg>
-            </Link>
+            </button>
+            <ThemeToggle />
             <button
               type="button"
-              onClick={() => setMenuOpen((value) => !value)}
+              onClick={() => {
+                setMenuOpen((value) => !value);
+                setMobileSearchOpen(false);
+              }}
               className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/40 bg-white/10"
               aria-label="Toggle navigation menu"
             >
@@ -362,8 +364,39 @@ export default function Navbar() {
           </div>
         </div>
 
+        {mobileSearchOpen ? (
+          <div className="absolute left-4 right-4 top-[80px] rounded-xl border border-white/25 bg-[#0644C0] p-4 shadow-xl md:hidden animate-in fade-in slide-in-from-top-2 duration-200 z-50">
+            <form action="/articles" method="get" className="relative w-full" onSubmit={(e) => {
+                handleSearchSubmit(e);
+                setMobileSearchOpen(false);
+              }}>
+              <div className="flex w-full">
+                <input
+                  name="search"
+                  type="search"
+                  value={searchInput}
+                  onChange={(event) => setSearchInput(event.target.value)}
+                  placeholder="cari judul, isi, atau #tag..."
+                  className="h-10 flex-1 rounded-l-md border-0 bg-white px-4 text-sm text-gray-900 placeholder:text-gray-500 outline-none"
+                  autoFocus
+                />
+                <button
+                  type="submit"
+                  className="flex h-10 w-12 items-center justify-center rounded-r-md border border-white bg-[#0644C0] text-white transition-colors"
+                  aria-label="Search"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="M20 20l-3.5-3.5" />
+                  </svg>
+                </button>
+              </div>
+            </form>
+          </div>
+        ) : null}
+
         {menuOpen ? (
-          <div className="mt-4 space-y-2 rounded-xl border border-white/25 bg-white/10 p-4 md:hidden">
+          <div className="absolute left-4 right-4 top-[80px] space-y-2 rounded-xl border border-white/25 bg-[#0644C0] p-4 shadow-xl md:hidden animate-in fade-in slide-in-from-top-2 duration-200 z-50">
             {primaryNavItems.map((item) => (
               <Link
                 key={item.id}

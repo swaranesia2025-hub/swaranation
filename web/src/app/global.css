@@ -676,6 +676,44 @@ summary svg {
   font-size: 1.07rem;
 }
 
+.dark .article-editor .ProseMirror,
+.dark .article-content .ProseMirror {
+  color: #f1f5f9;
+}
+
+.dark .article-editor .ProseMirror p.is-editor-empty:first-child::before,
+.dark .article-content .ProseMirror p.is-editor-empty:first-child::before {
+  color: #64748b;
+}
+
+.dark .article-editor .ProseMirror blockquote,
+.dark .article-content .ProseMirror blockquote {
+  border-left-color: #334155;
+  color: #cbd5e1;
+}
+
+.dark .article-editor .ProseMirror pre,
+.dark .article-content .ProseMirror pre {
+  background: #020617;
+  color: #e2e8f0;
+}
+
+.dark .article-editor .ProseMirror code,
+.dark .article-content .ProseMirror code {
+  background: #1e293b;
+  color: #f8fafc;
+}
+
+.dark .article-editor .ProseMirror pre code,
+.dark .article-content .ProseMirror pre code {
+  background: transparent;
+  color: inherit;
+}
+
+.dark .article-image-caption {
+  color: #94a3b8;
+}
+
 @media (max-width: 768px) {
   .article-editor .ProseMirror {
     min-height: 320px;
