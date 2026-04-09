@@ -61,12 +61,12 @@ export default function SiteFooter({ groups, socialLinks }: SiteFooterProps) {
                 TELUSURI
               </p>
               <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm text-slate-600 dark:text-neutral-400">
-                <Link href="/categories/teknologi" className="hover:text-[#0644C0] transition-colors">Teknologi</Link>
-                <Link href="/categories/bisnis" className="hover:text-[#0644C0] transition-colors">Bisnis</Link>
-                <Link href="/categories/lifestyle" className="hover:text-[#0644C0] transition-colors">Lifestyle</Link>
-                <Link href="/categories/karier" className="hover:text-[#0644C0] transition-colors">Karier</Link>
-                <Link href="/categories/keuangan" className="hover:text-[#0644C0] transition-colors">Keuangan</Link>
-                <Link href="/categories/kesehatan" className="hover:text-[#0644C0] transition-colors">Kesehatan</Link>
+                <Link href="/articles?category=teknologi" className="hover:text-[#0644C0] transition-colors">Teknologi</Link>
+                <Link href="/articles?category=bisnis" className="hover:text-[#0644C0] transition-colors">Bisnis</Link>
+                <Link href="/articles?category=lifestyle" className="hover:text-[#0644C0] transition-colors">Lifestyle</Link>
+                <Link href="/articles?category=karier" className="hover:text-[#0644C0] transition-colors">Karier</Link>
+                <Link href="/articles?category=keuangan" className="hover:text-[#0644C0] transition-colors">Keuangan</Link>
+                <Link href="/articles?category=kesehatan" className="hover:text-[#0644C0] transition-colors">Kesehatan</Link>
                 <Link href="/about" className="hover:text-[#0644C0] transition-colors">Tentang Kami</Link>
                 <Link href="/contact" className="hover:text-[#0644C0] transition-colors">Hubungi Kami</Link>
               </div>

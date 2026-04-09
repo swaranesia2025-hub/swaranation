@@ -26,7 +26,7 @@ export default function PostCard({ post }: PostCardProps) {
       </Link>
 
       <div className="space-y-4 p-5">
-        <CategoryBadge label={post.category} href={`/categories/${post.category.toLowerCase()}`} />
+        <CategoryBadge label={post.category} href={`/articles?category=${post.category.toLowerCase()}`} />
 
         <div className="space-y-3">
           <h3 className="text-[1.15rem] font-bold leading-snug text-slate-900 dark:text-white">

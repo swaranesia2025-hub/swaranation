@@ -77,6 +77,10 @@ export class AuthService {
     private readonly configService: ConfigService,
   ) {}
 
+  private isSingleSessionRole(role: string) {
+    return role === 'AUTHOR' || role === 'SUPERADMIN';
+  }
+
   /* ─────────────────────────────────────────
    * REGISTER
    * ───────────────────────────────────────── */
@@ -148,7 +152,15 @@ export class AuthService {
       throw new ForbiddenException('Akun Anda sedang dibatasi. Hubungi admin.');
     }
 
-    return this.issueSessionForUser(user);
+    let activeUser = user;
+    if (user.role === 'AUTHOR' || user.role === 'SUPERADMIN') {
+      activeUser = await this.prisma.user.update({
+        where: { id: user.id },
+        data: { sessionVersion: { increment: 1 } },
+      });
+    }
+
+    return this.issueSessionForUser(activeUser);
   }
 
   /* ─────────────────────────────────────────
@@ -190,7 +202,15 @@ export class AuthService {
         });
       }
 
-      return this.issueSessionForUser(user);
+      let activeUser = linkedGoogleAccount.user;
+      if (activeUser.role === 'AUTHOR' || activeUser.role === 'SUPERADMIN') {
+        activeUser = await this.prisma.user.update({
+          where: { id: activeUser.id },
+          data: { sessionVersion: { increment: 1 } },
+        });
+      }
+
+      return this.issueSessionForUser(activeUser);
     }
 
     const existingUser = await this.prisma.user.findUnique({ where: { email } });
@@ -249,7 +269,15 @@ export class AuthService {
         }
       });
 
-      return this.issueSessionForUser(existingUser);
+      let activeUser = existingUser;
+      if (activeUser.role === 'AUTHOR' || activeUser.role === 'SUPERADMIN') {
+        activeUser = await this.prisma.user.update({
+          where: { id: activeUser.id },
+          data: { sessionVersion: { increment: 1 } },
+        });
+      }
+
+      return this.issueSessionForUser(activeUser);
     }
 
     const newUser = await this.prisma.$transaction(async (tx) => {
@@ -289,7 +317,15 @@ export class AuthService {
       return createdUser;
     });
 
-    return this.issueSessionForUser(newUser);
+    let activeUser = newUser;
+    if (activeUser.role === 'AUTHOR' || activeUser.role === 'SUPERADMIN') {
+      activeUser = await this.prisma.user.update({
+        where: { id: activeUser.id },
+        data: { sessionVersion: { increment: 1 } },
+      });
+    }
+
+    return this.issueSessionForUser(activeUser);
   }
 
   /* ─────────────────────────────────────────
@@ -306,7 +342,11 @@ export class AuthService {
   /* ─────────────────────────────────────────
    * REFRESH TOKENS (Token Rotation)
    * ───────────────────────────────────────── */
-  async refreshTokens(userId: string, rawRefreshToken: string) {
+  async refreshTokens(
+    userId: string,
+    rawRefreshToken: string,
+    tokenSessionVersion?: number,
+  ) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
     });
@@ -318,6 +358,15 @@ export class AuthService {
     if (user.isBanned) {
       await this.logout(userId);
       throw new ForbiddenException('Akun Anda sedang dibatasi. Hubungi admin.');
+    }
+
+    if (
+      this.isSingleSessionRole(user.role) &&
+      tokenSessionVersion !== user.sessionVersion
+    ) {
+      throw new ForbiddenException(
+        'Sesi tidak valid. Akun ini aktif di perangkat lain. Silakan login kembali.',
+      );
     }
 
     // Cek kadaluarsa session dari DB
@@ -363,6 +412,7 @@ export class AuthService {
     email: string,
     username: string,
     role: string,
+    sessionVersion?: number
   ) {
     const accessSecret = this.configService.get<string>('JWT_ACCESS_SECRET');
     const refreshSecret = this.configService.get<string>('JWT_REFRESH_SECRET');
@@ -378,6 +428,7 @@ export class AuthService {
       email,
       username,
       role,
+      ...(sessionVersion !== undefined ? { sessionVersion } : {}),
     };
 
     const [accessToken, refreshToken] = await Promise.all([
@@ -416,8 +467,9 @@ export class AuthService {
     username: string;
     role: string;
     isBanned?: boolean;
-    createdAt: Date;
-    updatedAt: Date;
+    sessionVersion?: number;
+    createdAt?: Date;
+    updatedAt?: Date;
     password?: string;
     refreshToken?: string | null;
     refreshTokenExpiresAt?: Date | null;
@@ -426,8 +478,14 @@ export class AuthService {
       throw new ForbiddenException('Akun Anda sedang dibatasi. Hubungi admin.');
     }
 
-    const tokens = await this.generateTokens(user.id, user.email, user.username, user.role);
-    await this.updateRefreshToken(user.id, tokens.refreshToken);
+    const { accessToken, refreshToken } = await this.generateTokens(
+      user.id,
+      user.email,
+      user.username,
+      user.role,
+      user.sessionVersion,
+    );
+    await this.updateRefreshToken(user.id, refreshToken);
 
     const hydratedUser = await this.getUserWithProfile(user.id);
 
@@ -437,8 +495,8 @@ export class AuthService {
 
     return {
       user: this.sanitizeUser(hydratedUser),
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
+      accessToken,
+      refreshToken,
     };
   }
 

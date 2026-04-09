@@ -129,7 +129,7 @@ export default function Navbar() {
       <Container className="py-4">
         <div className="flex h-10 items-center justify-between gap-3">
           <div className="flex items-center gap-6 lg:gap-10">
-            <Link href="/" className="flex items-center">
+            <a href="/" className="flex items-center" aria-label="Kembali ke beranda Urgenz">
               <Image
                 src="/urgenz-logo.png"
                 alt="Urgenz Logo"
@@ -138,7 +138,7 @@ export default function Navbar() {
                 className="h-12 w-auto object-contain"
                 priority
               />
-            </Link>
+            </a>
 
             <nav className="hidden items-center gap-6 md:flex pt-1 h-full">
               {primaryNavItems.map((item) => (

@@ -14,7 +14,7 @@ export default function CategoryList({ categories }: CategoryListProps) {
           <CategoryBadge
             key={category.id}
             label={`${category.name} (${count})`}
-            href={`/categories/${category.slug}`}
+            href={`/articles?category=${category.slug}`}
             active={index === 0}
           />
         );

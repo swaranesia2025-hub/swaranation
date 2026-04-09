@@ -41,6 +41,7 @@ model User {
   refreshToken          String?
   refreshTokenExpiresAt DateTime?
   isBanned              Boolean  @default(false)
+  sessionVersion        Int      @default(1)
   bannedAt              DateTime?
   bannedReason          String?
   createdAt             DateTime @default(now())

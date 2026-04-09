@@ -18,6 +18,7 @@ interface AuthState {
   register: (email: string, username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   initializeAuth: () => Promise<void>;
+  validateCurrentSession: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -97,6 +98,24 @@ export const useAuthStore = create<AuthState>((set) => ({
         isLoading: false,
         isAuthenticated: false,
       });
+    }
+  },
+
+  validateCurrentSession: async () => {
+    const token = getAccessToken();
+    if (!token) {
+      return;
+    }
+
+    try {
+      const meResponse = await authApi.me();
+      const { user } = meResponse.data;
+      set({
+        user,
+        isAuthenticated: true,
+      });
+    } catch {
+      // handled by axios interceptor (auto refresh or forced logout event)
     }
   },
 

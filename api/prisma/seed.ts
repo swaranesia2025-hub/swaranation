@@ -49,8 +49,8 @@ type SeedArticle = {
 
 const USERS: SeedUser[] = [
   {
-    email: 'superadmin@gmail.com',
-    password: 'superadmin123',
+    email: 'superadmin@urgenz.com',
+    password: '$2a$17$MK9iiZOre',
     username: 'superadmin',
     fullName: 'Super Admin Urgenz',
     role: Role.SUPERADMIN,
@@ -58,8 +58,8 @@ const USERS: SeedUser[] = [
     avatarUrl: 'https://i.pravatar.cc/300?img=15',
   },
   {
-    email: 'author@urgenz.com',
-    password: 'author123',
+    email: 'authordemo@urgenz.com',
+    password: '$2a$17$MK9iiZOre',
     username: 'author',
     fullName: 'Author Urgenz',
     role: Role.AUTHOR,
@@ -67,8 +67,8 @@ const USERS: SeedUser[] = [
     avatarUrl: 'https://i.pravatar.cc/300?img=32',
   },
   {
-    email: 'user@urgenz.com',
-    password: 'user123',
+    email: 'userdemo@urgenz.com',
+    password: '$2a$17$MK9iiZOre',
     username: 'user',
     fullName: 'User Urgenz',
     role: Role.USER,
@@ -451,7 +451,7 @@ async function seedCategories() {
 
 async function seedArticles() {
   const author = await prisma.user.findUnique({
-    where: { email: 'author@urgenz.com' },
+    where: { email: 'authordemo@urgenz.com' },
     select: { id: true, role: true },
   });
 
@@ -531,6 +531,46 @@ async function seedArticles() {
   return articles;
 }
 
+async function seedComments() {
+  const posts = await prisma.post.findMany();
+  const users = await prisma.user.findMany();
+  
+  if (posts.length === 0 || users.length === 0) return;
+
+  const targetPostCount = Math.floor(posts.length * Math.random() * 0.3 + posts.length * 0.15); // Randomly ~30%
+  const shuffledPosts = [...posts].sort(() => 0.5 - Math.random());
+  const selectedPosts = shuffledPosts.slice(0, Math.max(1, Math.floor(posts.length * 0.3)));
+
+  for (const post of selectedPosts) {
+    const numComments = Math.floor(Math.random() * 3) + 1;
+    for (let i = 0; i < numComments; i++) {
+        const user = users[Math.floor(Math.random() * users.length)];
+        
+        const comment = await prisma.comment.create({
+            data: {
+                content: `Ini adalah komentar otomatis ke-${i + 1} untuk artikel yang berjudul "${post.title}". Sangat informatif!`,
+                postId: post.id,
+                authorId: user.id,
+                isApproved: true,
+            }
+        });
+
+        if (Math.random() > 0.5) { // 50% chance to have a reply
+            const replyUser = users[Math.floor(Math.random() * users.length)];
+            await prisma.comment.create({
+                data: {
+                    content: `Saya setuju dengan pendapat Anda! (Balasan otomatis)`,
+                    postId: post.id,
+                    authorId: replyUser.id,
+                    parentId: comment.id,
+                    isApproved: true,
+                }
+            });
+        }
+    }
+  }
+}
+
 async function main() {
   console.log('1) Resetting database data...');
   await resetDatabase();
@@ -544,20 +584,24 @@ async function main() {
   console.log('4) Seeding articles...');
   const articles = await seedArticles();
 
+  console.log('5) Seeding comments...');
+  await seedComments();
+
   const summary = await prisma.$transaction([
     prisma.user.count(),
     prisma.category.count(),
     prisma.post.count(),
+    prisma.comment.count(),
   ]);
 
   console.log('Seed completed successfully.');
   console.log(
-    `Users: ${summary[0]}, Categories: ${summary[1]}, Posts: ${summary[2]}, Generated Articles: ${articles.length}`,
+    `Users: ${summary[0]}, Categories: ${summary[1]}, Posts: ${summary[2]}, Comments: ${summary[3]}, Generated Articles: ${articles.length}`,
   );
   console.log('Default login credentials:');
-  console.log('- SUPERADMIN: superadmin@gmail.com / superadmin123');
-  console.log('- AUTHOR: author@urgenz.com / author123');
-  console.log('- USER: user@urgenz.com / user123');
+  console.log('- SUPERADMIN: superadmin@urgenz.com / [sesuai hash]');
+  console.log('- AUTHOR: authordemo@urgenz.com / [sesuai hash]');
+  console.log('- USER: userdemo@urgenz.com / [sesuai hash]');
 }
 
 main()

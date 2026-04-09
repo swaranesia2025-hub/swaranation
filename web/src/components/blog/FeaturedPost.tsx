@@ -18,7 +18,7 @@ export default function FeaturedPost({
   return (
     <article className="grid items-center gap-8 rounded-3xl border border-slate-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 p-5 shadow-sm md:p-8 lg:grid-cols-2 lg:gap-10">
       <div className="order-2 space-y-4 lg:order-1">
-        <CategoryBadge label={post.category} href={`/categories/${post.category.toLowerCase()}`} active />
+        <CategoryBadge label={post.category} href={`/articles?category=${post.category.toLowerCase()}`} active />
 
         <h2 className={`line-clamp-2 text-3xl leading-tight font-bold text-slate-900 dark:text-white sm:text-4xl ${headingClassName}`}>
           {post.title}

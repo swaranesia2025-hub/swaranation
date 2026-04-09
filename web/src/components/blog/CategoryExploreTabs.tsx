@@ -179,7 +179,7 @@ export default function CategoryExploreTabs({
             ) : null}
 
             {!query.isLoading && !query.isError && articles.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-600">
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-600 dark:border-white/10 dark:bg-neutral-900/50 dark:text-neutral-400">
                 Belum ada artikel untuk kategori ini.
               </div>
             ) : null}
@@ -221,7 +221,7 @@ function ArticleGridSkeleton({ count }: { count: number }) {
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={`skeleton-${index}`}
-          className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+          className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-neutral-900/50"
         >
           <Skeleton className="h-40 w-full rounded-xl" />
           <Skeleton className="mt-4 h-4 w-24" />

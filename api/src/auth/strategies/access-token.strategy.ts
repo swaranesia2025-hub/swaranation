@@ -10,6 +10,7 @@ export interface JwtPayload {
   email: string;
   username: string;
   role: string;
+  sessionVersion?: number;
   iat?: number;
   exp?: number;
 }
@@ -39,7 +40,7 @@ export class AccessTokenStrategy extends PassportStrategy(Strategy, 'jwt') {
   async validate(payload: JwtPayload) {
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, isBanned: true },
+      select: { id: true, isBanned: true, role: true, sessionVersion: true },
     });
 
     if (!user) {
@@ -50,11 +51,19 @@ export class AccessTokenStrategy extends PassportStrategy(Strategy, 'jwt') {
       throw new ForbiddenException('Akun Anda sedang dibatasi. Hubungi admin.');
     }
 
+    // Hindari multiple sessions untuk AUTHOR dan SUPERADMIN
+    if (user.role === 'AUTHOR' || user.role === 'SUPERADMIN') {
+      if (payload.sessionVersion !== user.sessionVersion) {
+        throw new UnauthorizedException('Session expired. Active on another device.');
+      }
+    }
+
     return {
       sub: payload.sub,
       email: payload.email,
       username: payload.username,
       role: payload.role,
+      sessionVersion: payload.sessionVersion,
     };
   }
 }

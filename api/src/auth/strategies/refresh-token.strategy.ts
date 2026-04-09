@@ -9,6 +9,7 @@ export interface RefreshTokenPayload {
   email: string;
   username: string;
   role: string;
+  sessionVersion?: number;
 }
 
 @Injectable()

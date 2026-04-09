@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Image from 'next/image';
 import { useAuthStore } from '../store/useAuthStore';
 import { AxiosError } from 'axios';
 import { usePathname } from 'next/navigation';
@@ -106,26 +107,28 @@ export default function AuthModal() {
           <div className="absolute -bottom-16 -left-16 w-64 h-64 rounded-full bg-black/10 blur-3xl"></div>
           
           <div className="relative z-10">
-            <div className="inline-flex items-center gap-3 mb-10">
-              <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center shadow-lg transform -rotate-6 transition-transform hover:rotate-0 duration-300">
-                <span className="text-[#0644C0] text-3xl font-black">U</span>
-              </div>
-              <span className="text-3xl font-black tracking-tighter uppercase italic drop-shadow-sm">
-                urgenZ
-              </span>
+            <div className="mb-10">
+              <Image
+                src="/urgenz-logo.png"
+                alt="Urgenz Logo"
+                width={160}
+                height={64}
+                className="h-14 w-auto object-contain"
+                priority
+              />
             </div>
             
             <h2 className="text-4xl lg:text-5xl font-black tracking-tight leading-[1.1] mb-6 drop-shadow-sm">
               {isLogin ? (
-                <>Welcome<br/>Back to<br/>urgenZ!</>
+                <>Masuk ke<br/>akun Urgenz</>
               ) : (
-                <>Join the<br/>Community<br/>Today!</>
+                <>Gabung ke<br/>komunitas Urgenz</>
               )}
             </h2>
             <p className="text-white/90 text-lg font-medium leading-relaxed max-w-sm">
               {isLogin 
-                ? 'Lanjutkan perjalanan dan temukan hal-hal baru bersama komunitas.' 
-                : 'Daftar sekarang dan nikmati semua keseruan serta fitur menarik secara gratis.'}
+                ? 'Lanjutkan aktivitasmu dan baca insight terbaru di Urgenz.'
+                : 'Buat akun baru dan nikmati fitur lengkap Urgenz secara gratis.'}
             </p>
           </div>
 
@@ -152,13 +155,15 @@ export default function AuthModal() {
           <DialogHeader className="mb-5 text-left space-y-1.5">
             
             {/* Form Header (Mobile Only) */}
-            <div className="md:hidden flex items-center gap-2 mb-4">
-              <div className="w-10 h-10 bg-[#0644C0] rounded-xl flex items-center justify-center shadow-md shadow-[#0644C0]/30">
-                <span className="text-white text-2xl font-black">U</span>
-              </div>
-              <span className="text-2xl font-black tracking-tighter uppercase italic text-neutral-900">
-                urgen<span className="text-[#0644C0]">Z</span>
-              </span>
+            <div className="md:hidden mb-4">
+              <Image
+                src="/urgenz-logo.png"
+                alt="Urgenz Logo"
+                width={130}
+                height={52}
+                className="h-10 w-auto object-contain"
+                priority
+              />
             </div>
 
             <DialogTitle className="text-3xl font-black text-neutral-900 tracking-tight">

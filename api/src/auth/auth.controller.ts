@@ -204,8 +204,13 @@ export class AuthController {
     @CurrentUser('sub') userId: string,
     @CurrentUser('refreshToken') refreshToken: string,
     @Res({ passthrough: true }) res: Response,
+    @CurrentUser('sessionVersion') tokenSessionVersion: number | undefined,
   ) {
-    const result = await this.authService.refreshTokens(userId, refreshToken);
+    const result = await this.authService.refreshTokens(
+      userId,
+      refreshToken,
+      tokenSessionVersion,
+    );
     this.setRefreshTokenCookie(res, result.refreshToken);
     this.setAccessTokenCookie(res, result.accessToken);
 
