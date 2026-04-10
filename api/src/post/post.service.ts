@@ -116,7 +116,6 @@ type TrackViewInput = {
 
 type TrackViewResult = {
   counted: boolean;
-  views: number;
   cooldownSeconds: number;
   reason?: 'cooldown' | 'bot_filtered';
 };
@@ -258,17 +257,24 @@ export class PostService implements OnModuleDestroy {
 
   async findTrending(limit: number) {
     const take = Math.min(20, Math.max(1, Number(limit || 5)));
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
     const data = await this.prisma.withRetry(() =>
       this.prisma.post.findMany({
-        where: { status: 'PUBLISHED' },
+        where: {
+          status: 'PUBLISHED',
+          publishedAt: {
+            gte: sevenDaysAgo,
+          },
+        },
         take,
         orderBy: [{ views: 'desc' }, { publishedAt: 'desc' }],
         select: postListSelect,
       }),
     );
 
-    return data.map((post) => this.mapPostListRecord(post));
+    return data.map((post) => this.mapPostListRecord(post, true));
   }
 
   async findBySlug(slug: string) {
@@ -305,7 +311,6 @@ export class PostService implements OnModuleDestroy {
     if (this.isBotUserAgent(input.userAgent)) {
       return {
         counted: false,
-        views: post.views,
         cooldownSeconds: this.viewCooldownSeconds,
         reason: 'bot_filtered',
       };
@@ -316,21 +321,15 @@ export class PostService implements OnModuleDestroy {
     const acquired = await this.tryAcquireViewCooldown(cooldownKey);
 
     if (!acquired) {
-      const latest = await this.prisma.post.findUnique({
-        where: { id: postId },
-        select: { views: true },
-      });
-
       return {
         counted: false,
-        views: latest?.views ?? post.views,
         cooldownSeconds: this.viewCooldownSeconds,
         reason: 'cooldown',
       };
     }
 
     try {
-      const nextViews = await this.prisma.$transaction(async (tx) => {
+      await this.prisma.$transaction(async (tx) => {
         const updated = await tx.post.updateMany({
           where: {
             id: postId,
@@ -354,18 +353,12 @@ export class PostService implements OnModuleDestroy {
             fingerprintHash,
           },
         });
-
-        const latest = await tx.post.findUnique({
-          where: { id: postId },
-          select: { views: true },
-        });
-
-        return latest?.views ?? post.views + 1;
+        
+        return true;
       });
 
       return {
         counted: true,
-        views: nextViews,
         cooldownSeconds: this.viewCooldownSeconds,
       };
     } catch (error) {
@@ -584,7 +577,7 @@ export class PostService implements OnModuleDestroy {
       this.prisma.post.count({ where }),
     ]);
 
-    let mappedData = data.map((post) => this.mapPostRecord(post));
+    let mappedData = data.map((post) => this.mapPostRecord(post, onlyPublished));
 
     if (!onlyPublished && mappedData.length > 0) {
       const postIds = data.map((post) => post.id);
@@ -650,7 +643,7 @@ export class PostService implements OnModuleDestroy {
     ]);
 
     return {
-      data: data.map((post) => this.mapPostListRecord(post)),
+      data: data.map((post) => this.mapPostListRecord(post, true)),
       meta: {
         page,
         limit,
@@ -687,7 +680,15 @@ export class PostService implements OnModuleDestroy {
 
       where.OR = [
         { title: { contains: q, mode: 'insensitive' } },
-        { content: { contains: q, mode: 'insensitive' } },
+        {
+          postCategories: {
+            some: {
+              category: {
+                name: { contains: q, mode: 'insensitive' },
+              },
+            },
+          },
+        },
         {
           postTags: {
             some: {
@@ -729,6 +730,13 @@ export class PostService implements OnModuleDestroy {
       where.publishedAt = {
         gte: start,
         lt: nextDate,
+      };
+    } else if (query.sort === 'trending') {
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+      where.publishedAt = {
+        gte: sevenDaysAgo,
       };
     }
 
@@ -926,14 +934,16 @@ export class PostService implements OnModuleDestroy {
     });
   }
 
-  private mapPostRecord(post: PostWithRelations) {
-    const { postCategories, postTags, ...rest } = post;
+  private mapPostRecord(post: PostWithRelations, isPublic = true) {
+    const { postCategories, postTags, views, _count, ...rest } = post;
     const categories = postCategories.map((entry) => entry.category);
     const category = categories[0] ?? null;
-    const tags = postTags.map((entry) => entry.tag.name).sort((a, b) => a.localeCompare(b));
+    const tags = postTags.map((entry) => entry.tag.name).sort((a, b) =>
+      a.localeCompare(b),
+    );
     const { profile, ...author } = rest.author;
 
-    return {
+    const base = {
       ...rest,
       tags,
       author: {
@@ -944,17 +954,36 @@ export class PostService implements OnModuleDestroy {
       categories,
       category,
       excerpt: this.buildExcerpt(post.content),
+      _count: {
+        comments: _count?.comments ?? 0,
+      },
+    };
+
+    if (isPublic) {
+      return base;
+    }
+
+    return {
+      ...base,
+      views,
+      _count: {
+        ...base._count,
+        likes: _count?.likes ?? 0,
+        bookmarks: _count?.bookmarks ?? 0,
+      },
     };
   }
 
-  private mapPostListRecord(post: PostListRecord) {
-    const { postCategories, postTags, content, ...rest } = post;
+  private mapPostListRecord(post: PostListRecord, isPublic = true) {
+    const { postCategories, postTags, content, views, ...rest } = post;
     const categories = postCategories.map((entry) => entry.category);
     const category = categories[0] ?? null;
-    const tags = postTags.map((entry) => entry.tag.name).sort((a, b) => a.localeCompare(b));
+    const tags = postTags.map((entry) => entry.tag.name).sort((a, b) =>
+      a.localeCompare(b),
+    );
     const { profile, ...author } = rest.author;
 
-    return {
+    const base = {
       ...rest,
       tags,
       author: {
@@ -965,6 +994,23 @@ export class PostService implements OnModuleDestroy {
       categories,
       category,
       excerpt: this.buildExcerpt(content),
+      _count: {
+        comments: (post as any)._count?.comments ?? 0,
+      },
+    };
+
+    if (isPublic) {
+      return base;
+    }
+
+    return {
+      ...base,
+      views,
+      _count: {
+        ...base._count,
+        likes: (post as any)._count?.likes ?? 0,
+        bookmarks: (post as any)._count?.bookmarks ?? 0,
+      },
     };
   }
 

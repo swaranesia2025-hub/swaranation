@@ -21,6 +21,9 @@ import { isSuperadmin } from '@/lib/roles';
 import { getRoleNavigationItems } from '@/lib/role-navigation';
 import { buildTagHref, extractTagSlugFromSearchInput } from '@/lib/tag-utils';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useSearchStore } from '@/store/useSearchStore';
+import { SearchDropdown } from '@/components/ui/SearchDropdown';
+import React from 'react';
 
 export default function Navbar() {
   const instagramUrl = 'https://www.instagram.com/urgenz.id/';
@@ -49,6 +52,12 @@ export default function Navbar() {
       }),
     [pathname, isAuthenticated, user?.role],
   );
+
+  const { addHistory } = useSearchStore();
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
+  const mobileSearchInputRef = React.useRef<HTMLInputElement>(null);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [isMobileSearchFocused, setIsMobileSearchFocused] = useState(false);
 
   const initials = useMemo(() => {
     if (!user?.username) {
@@ -105,6 +114,12 @@ export default function Navbar() {
     const formData = new FormData(event.currentTarget);
     const search = String(formData.get('search') ?? '').trim();
 
+    if (search) {
+      addHistory(search);
+      setIsSearchFocused(false);
+      setIsMobileSearchFocused(false);
+    }
+
     if (!search) {
       router.push('/articles');
       return;
@@ -160,14 +175,17 @@ export default function Navbar() {
 
           <div className="hidden items-center gap-4 md:flex">
             <form action="/articles" method="get" className="relative" onSubmit={handleSearchSubmit}>
-              <div className="flex">
+              <div className="flex relative">
                 <input
+                  ref={searchInputRef}
                   name="search"
                   type="search"
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
+                  onFocus={() => setIsSearchFocused(true)}
+                  autoComplete="off"
                   aria-describedby={isHashtagSearch ? searchHintId : undefined}
-                  placeholder="cari judul, isi, atau #tag..."
+                  placeholder="cari judul, kategori, atau #tag..."
                   className="h-10 w-48 rounded-l-md border-0 bg-white px-4 text-sm text-gray-900 placeholder:text-gray-500 outline-none lg:w-56"
                 />
                 <button
@@ -177,6 +195,19 @@ export default function Navbar() {
                 >
                   <Search className="h-5 w-5" strokeWidth="2" />
                 </button>
+
+                <SearchDropdown
+                  input={searchInput}
+                  isOpen={isSearchFocused}
+                  onClose={() => setIsSearchFocused(false)}
+                  onSelect={(keyword) => {
+                    setSearchInput(keyword);
+                    setIsSearchFocused(false);
+                    router.push(`/articles?search=${encodeURIComponent(keyword)}`);
+                    addHistory(keyword);
+                  }}
+                  inputRef={searchInputRef}
+                />
               </div>
               {isHashtagSearch ? (
                 <p
@@ -225,16 +256,17 @@ export default function Navbar() {
               </a>
             </div>
 
-            <ThemeToggle />
+            <div className="flex items-center gap-3 ml-2 lg:ml-6">
+              <ThemeToggle />
 
-            {isAuthLoading ? (
-              <Skeleton className="ml-2 h-10 w-10 rounded-full bg-white/35" />
-            ) : isAuthenticated ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  className="ml-2 inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white/15 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
-                  aria-label="Open profile menu"
-                >
+              {isAuthLoading ? (
+                <Skeleton className="h-10 w-10 rounded-full bg-white/35" />
+              ) : isAuthenticated ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    className="inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white/15 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+                    aria-label="Open profile menu"
+                  >
                   {user?.avatarUrl ? (
                     <Image
                       src={user.avatarUrl}
@@ -321,11 +353,12 @@ export default function Navbar() {
             ) : (
               <button
                 onClick={() => openAuthModal('login')}
-                className="ml-2 rounded-full bg-white px-6 py-2 pb-[9px] text-[15px] font-bold text-[#0644C0] transition-transform hover:scale-105"
+                className="rounded-full bg-white px-6 py-2 pb-[9px] text-[15px] font-bold text-[#0644C0] transition-transform hover:scale-105"
               >
                 Masuk
               </button>
             )}
+            </div>
           </div>
 
           <div className="flex items-center gap-2 md:hidden">
@@ -370,13 +403,16 @@ export default function Navbar() {
                 handleSearchSubmit(e);
                 setMobileSearchOpen(false);
               }}>
-              <div className="flex w-full">
+              <div className="flex w-full relative">
                 <input
+                  ref={mobileSearchInputRef}
                   name="search"
                   type="search"
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder="cari judul, isi, atau #tag..."
+                  onFocus={() => setIsMobileSearchFocused(true)}
+                  autoComplete="off"
+                  placeholder="cari judul, kategori, atau #tag..."
                   className="h-10 flex-1 rounded-l-md border-0 bg-white px-4 text-sm text-gray-900 placeholder:text-gray-500 outline-none"
                   autoFocus
                 />
@@ -390,6 +426,20 @@ export default function Navbar() {
                     <path d="M20 20l-3.5-3.5" />
                   </svg>
                 </button>
+
+                <SearchDropdown
+                  input={searchInput}
+                  isOpen={isMobileSearchFocused}
+                  onClose={() => setIsMobileSearchFocused(false)}
+                  onSelect={(keyword) => {
+                    setSearchInput(keyword);
+                    setIsMobileSearchFocused(false);
+                    setMobileSearchOpen(false);
+                    router.push(`/articles?search=${encodeURIComponent(keyword)}`);
+                    addHistory(keyword);
+                  }}
+                  inputRef={mobileSearchInputRef}
+                />
               </div>
             </form>
           </div>

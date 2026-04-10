@@ -15,6 +15,9 @@ import {
 import { buildArticlesHref } from '@/lib/articles-query';
 import { buildTagHref, extractTagSlugFromSearchInput } from '@/lib/tag-utils';
 import { ApiCategory, ArticleSort } from '@/types/blog';
+import { useSearchStore } from '@/store/useSearchStore';
+import { SearchDropdown } from '@/components/ui/SearchDropdown';
+import React from 'react';
 
 type ArticleSidebarProps = {
   search: string;
@@ -23,6 +26,51 @@ type ArticleSidebarProps = {
   date?: string;
   categories: ApiCategory[];
 };
+
+function SidebarSearchInput({
+  searchInput,
+  setSearchInput,
+  isHashtagSearch,
+  onSelectKeyword,
+}: {
+  searchInput: string;
+  setSearchInput: (v: string) => void;
+  isHashtagSearch: boolean;
+  onSelectKeyword: (keyword: string) => void;
+}) {
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
+  const { addHistory } = useSearchStore();
+
+  return (
+    <div className="relative flex-1">
+      <input
+        ref={searchInputRef}
+        type="search"
+        name="search"
+        value={searchInput}
+        onChange={(event) => setSearchInput(event.target.value)}
+        onFocus={() => setIsSearchFocused(true)}
+        autoComplete="off"
+        aria-describedby={isHashtagSearch ? 'article-search-hint' : undefined}
+        placeholder="Cari judul, kategori, atau #tag..."
+        className="h-10 w-full rounded-md border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-3 text-sm text-slate-700 dark:text-neutral-200 outline-none placeholder:text-slate-400 focus:border-[#0644C0] focus:ring-1 focus:ring-[#0644C0] dark:focus:border-blue-500"
+      />
+      <SearchDropdown
+        input={searchInput}
+        isOpen={isSearchFocused}
+        onClose={() => setIsSearchFocused(false)}
+        onSelect={(keyword) => {
+          setSearchInput(keyword);
+          setIsSearchFocused(false);
+          addHistory(keyword);
+          onSelectKeyword(keyword);
+        }}
+        inputRef={searchInputRef}
+      />
+    </div>
+  );
+}
 
 export default function ArticleSidebar({
   search,
@@ -34,6 +82,7 @@ export default function ArticleSidebar({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [searchInput, setSearchInput] = useState(search);
+  const { addHistory } = useSearchStore();
 
   useEffect(() => {
     setSearchInput(search);
@@ -51,6 +100,9 @@ export default function ArticleSidebar({
 
     const formData = new FormData(event.currentTarget);
     const nextSearch = String(formData.get('search') ?? '').trim();
+    if (nextSearch) {
+      addHistory(nextSearch);
+    }
     const nextCategory = String(formData.get('category') ?? '').trim();
     const nextSortRaw = String(formData.get('sort') ?? '').trim();
     const nextDate = String(formData.get('date') ?? '').trim();
@@ -114,14 +166,16 @@ export default function ArticleSidebar({
         <Form action="/articles" className="space-y-3" onSubmit={handleSearchSubmit}>
           <label className="block text-lg font-bold text-slate-900 dark:text-white">Pencarian</label>
           <div className="flex flex-col sm:flex-row gap-2 rounded-md bg-transparent">
-            <input
-              type="search"
-              name="search"
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-              aria-describedby={isHashtagSearch ? 'article-search-hint' : undefined}
-              placeholder="Cari judul, isi, atau #tag..."
-              className="h-10 flex-1 rounded-md border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-3 text-sm text-slate-700 dark:text-neutral-200 outline-none placeholder:text-slate-400 focus:border-[#0644C0] focus:ring-1 focus:ring-[#0644C0] dark:focus:border-blue-500"
+            <SidebarSearchInput
+              searchInput={searchInput}
+              setSearchInput={setSearchInput}
+              isHashtagSearch={isHashtagSearch}
+              onSelectKeyword={(keyword) => {
+                const href = buildArticlesHref({ search: keyword, category, sort, date });
+                startTransition(() => {
+                  router.push(href, { scroll: false });
+                });
+              }}
             />
             {category ? <input type="hidden" name="category" value={category} /> : null}
             {sort !== 'latest' ? <input type="hidden" name="sort" value={sort} /> : null}

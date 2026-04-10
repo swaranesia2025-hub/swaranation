@@ -64,12 +64,12 @@ export default async function HomePage() {
         'https://placehold.co/900x620/e9efff/0f172a?text=urgenz.blog',
       category: category?.name ?? 'Umum',
       publishedAt: post.publishedAt ?? post.createdAt,
-      views: post.views,
+      views: 0,
     };
   });
 
   const pulseSourcePosts = [...trendingPosts, ...latestPosts].slice(0, 8);
-  const totalViews = pulseSourcePosts.reduce((sum, post) => sum + post.views, 0);
+  /* removed views logic */
 
   const pulseTopics =
     pulseSourcePosts.length > 0
@@ -78,10 +78,7 @@ export default async function HomePage() {
           href: `/posts/${post.slug}`,
           title: post.title,
           category: (post.category ?? post.categories[0])?.name ?? 'Umum',
-          trendLabel:
-            totalViews > 0
-              ? `${Math.max(6, Math.round((post.views / totalViews) * 100))}%`
-              : 'Baru',
+          trendLabel: 'Trending',
         }))
       : [
           {

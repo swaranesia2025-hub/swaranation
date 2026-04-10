@@ -8,15 +8,6 @@ type TrendingListProps = {
   posts: TrendingPost[];
 };
 
-function formatViews(views: number) {
-  if (views >= 1000) {
-    const compactViews = (views / 1000).toFixed(1).replace(/\.0$/, '');
-    return `${compactViews}k`;
-  }
-
-  return String(views);
-}
-
 export default function TrendingList({ posts }: TrendingListProps) {
   const [topPost, ...otherPosts] = posts;
 
@@ -28,7 +19,7 @@ export default function TrendingList({ posts }: TrendingListProps) {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Populer Minggu Ini</h3>
-            <p className="mt-1 text-sm text-slate-500 dark:text-neutral-400">Pilihan paling banyak dibaca oleh komunitas</p>
+            <p className="mt-1 text-sm text-slate-500 dark:text-neutral-400">Topik hangat minggu ini</p>
           </div>
           <Badge
             variant="secondary"
@@ -70,10 +61,6 @@ export default function TrendingList({ posts }: TrendingListProps) {
               >
                 {topPost.title}
               </Link>
-
-              <p className="text-xs font-medium text-slate-500 dark:text-neutral-400">
-                {formatViews(topPost.views)} kali dibaca
-              </p>
             </div>
           </article>
         ) : (

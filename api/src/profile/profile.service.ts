@@ -195,7 +195,7 @@ export class ProfileService {
       }),
     ]);
 
-    const data = posts.map(({ postCategories, postTags, ...post }) => {
+    const data = posts.map(({ postCategories, postTags, views, ...post }) => {
       const categories = postCategories.map((entry) => entry.category);
       const category = categories[0] ?? null;
       const tags = postTags.map((entry) => entry.tag.name).sort((a, b) => a.localeCompare(b));

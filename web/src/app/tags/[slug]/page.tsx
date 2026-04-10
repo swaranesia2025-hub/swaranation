@@ -138,17 +138,17 @@ export default async function TagPostsPage({ params, searchParams }: TagPageProp
     const hasResult = response.data.length > 0;
 
     return (
-      <div className="min-h-screen bg-[#f4f7fb] text-slate-800">
+      <div className="min-h-screen bg-[#f4f7fb] text-slate-800 dark:bg-neutral-950 dark:text-neutral-200">
         <Navbar />
 
         <main className="py-8 sm:py-10">
           <Container>
             <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
               <div>
-                <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0644C0]">Tag</p>
-                  <h1 className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">#{response.tag.name}</h1>
-                  <p className="mt-2 text-sm text-slate-600">
+                  <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-neutral-950 sm:p-7">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0644C0] dark:text-[#3b82f6]">Tag</p>
+                  <h1 className="mt-2 text-3xl font-bold text-slate-900 dark:text-neutral-200 sm:text-4xl">#{response.tag.name}</h1>
+                  <p className="mt-2 text-sm text-slate-600 dark:text-neutral-400">
                     {response.tag.postCount.toLocaleString('id-ID')} artikel terindeks untuk topik ini.
                   </p>
 
@@ -156,14 +156,14 @@ export default async function TagPostsPage({ params, searchParams }: TagPageProp
                     <form
                       action={`/tags/${encodeURIComponent(response.tag.slug)}`}
                       method="get"
-                      className="flex w-full max-w-xl rounded-md bg-slate-100 p-1"
+                      className="flex w-full max-w-xl rounded-md bg-slate-100 p-1 dark:bg-neutral-800"
                     >
                       <input
                         type="search"
                         name="search"
                         defaultValue={search}
                         placeholder="Cari di dalam tag ini..."
-                        className="h-9 flex-1 bg-transparent px-3 text-sm text-slate-700 outline-none placeholder:text-slate-400"
+                        className="h-9 flex-1 bg-transparent px-3 text-sm text-slate-700 outline-none placeholder:text-slate-400 dark:text-neutral-300 dark:placeholder:text-slate-500"
                       />
                       {sort !== 'latest' ? <input type="hidden" name="sort" value={sort} /> : null}
                       {date ? <input type="hidden" name="date" value={date} /> : null}
@@ -180,8 +180,8 @@ export default async function TagPostsPage({ params, searchParams }: TagPageProp
                         href={buildTagHref(response.tag.slug, { search, sort: 'latest', date })}
                         className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                           sort === 'latest'
-                            ? 'border-[#0644C0] bg-[#0644C0] text-white'
-                            : 'border-slate-300 text-slate-700 hover:border-[#0644C0] hover:text-[#0644C0]'
+                            ? 'border-[#0644C0] bg-[#0644C0] text-white dark:border-[#3b82f6] dark:bg-[#3b82f6]'
+                            : 'border-slate-300 text-slate-700 hover:border-[#0644C0] hover:text-[#0644C0] dark:border-white/10 dark:text-neutral-300 dark:hover:border-[#3b82f6] dark:hover:text-[#3b82f6]'
                         }`}
                       >
                         Terbaru
@@ -190,8 +190,8 @@ export default async function TagPostsPage({ params, searchParams }: TagPageProp
                         href={buildTagHref(response.tag.slug, { search, sort: 'trending', date })}
                         className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                           sort === 'trending'
-                            ? 'border-[#0644C0] bg-[#0644C0] text-white'
-                            : 'border-slate-300 text-slate-700 hover:border-[#0644C0] hover:text-[#0644C0]'
+                            ? 'border-[#0644C0] bg-[#0644C0] text-white dark:border-[#3b82f6] dark:bg-[#3b82f6]'
+                            : 'border-slate-300 text-slate-700 hover:border-[#0644C0] hover:text-[#0644C0] dark:border-white/10 dark:text-neutral-300 dark:hover:border-[#3b82f6] dark:hover:text-[#3b82f6]'
                         }`}
                       >
                         Populer
@@ -200,8 +200,8 @@ export default async function TagPostsPage({ params, searchParams }: TagPageProp
                         href={buildTagHref(response.tag.slug, { search, sort: 'oldest', date })}
                         className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                           sort === 'oldest'
-                            ? 'border-[#0644C0] bg-[#0644C0] text-white'
-                            : 'border-slate-300 text-slate-700 hover:border-[#0644C0] hover:text-[#0644C0]'
+                            ? 'border-[#0644C0] bg-[#0644C0] text-white dark:border-[#3b82f6] dark:bg-[#3b82f6]'
+                            : 'border-slate-300 text-slate-700 hover:border-[#0644C0] hover:text-[#0644C0] dark:border-white/10 dark:text-neutral-300 dark:hover:border-[#3b82f6] dark:hover:text-[#3b82f6]'
                         }`}
                       >
                         Terlama
@@ -236,9 +236,9 @@ export default async function TagPostsPage({ params, searchParams }: TagPageProp
                     />
                   </>
                 ) : (
-                  <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-                    <h2 className="text-xl font-semibold text-slate-900">Belum ada artikel untuk tag ini</h2>
-                    <p className="mt-2 text-sm text-slate-600">
+                    <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-white/10 dark:bg-neutral-950">
+                    <h2 className="text-xl font-semibold text-slate-900 dark:text-neutral-200">Belum ada artikel untuk tag ini</h2>
+                    <p className="mt-2 text-sm text-slate-600 dark:text-neutral-400">
                       Coba ubah kata kunci pencarian atau lihat daftar artikel lainnya.
                     </p>
                     <div className="mt-4 flex flex-wrap justify-center gap-3">
@@ -269,13 +269,13 @@ export default async function TagPostsPage({ params, searchParams }: TagPageProp
     );
   } catch {
     return (
-      <div className="min-h-screen bg-[#f4f7fb] text-slate-800">
+      <div className="min-h-screen bg-[#f4f7fb] text-slate-800 dark:bg-neutral-950 dark:text-neutral-200">
         <Navbar />
         <main className="py-16">
           <Container>
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-              <h1 className="text-2xl text-slate-900">Tag tidak ditemukan</h1>
-              <p className="mt-2 text-sm text-slate-600">
+              <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-neutral-950">
+              <h1 className="text-2xl text-slate-900 dark:text-neutral-200">Tag tidak ditemukan</h1>
+              <p className="mt-2 text-sm text-slate-600 dark:text-neutral-400">
                 Tag yang kamu akses belum tersedia atau sudah tidak aktif.
               </p>
               <Button asChild className="mt-4 rounded-full px-5">

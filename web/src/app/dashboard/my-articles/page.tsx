@@ -13,21 +13,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 
 const PAGE_SIZE = 10;
 
-function formatViewCount(value: number) {
-  if (!Number.isFinite(value) || value < 0) {
-    return '0';
-  }
-
-  if (value >= 1_000_000) {
-    return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
-  }
-
-  if (value >= 1_000) {
-    return `${(value / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
-  }
-
-  return String(value);
-}
+// Omit unused formatViewCount
 
 function mapAxiosMessage(error: unknown): string {
   const axiosError = error as AxiosError<{ message?: string | string[] }>;
@@ -265,7 +251,7 @@ export default function AuthorMyArticlesPage() {
                   <th className="px-4 py-3 text-left font-semibold">Post</th>
                   <th className="px-4 py-3 text-left font-semibold">Kategori</th>
                   <th className="px-4 py-3 text-left font-semibold">Status</th>
-                  <th className="px-4 py-3 text-left font-semibold">Views</th>
+                  
                   <th className="px-4 py-3 text-left font-semibold">Komentar</th>
                   <th className="px-4 py-3 text-right font-semibold">Aksi</th>
                 </tr>
@@ -302,7 +288,7 @@ export default function AuthorMyArticlesPage() {
                           {post.status}
                         </span>
                       </td>
-                      <td className="px-4 py-3 align-top">👁 {formatViewCount(post.views)} views</td>
+                      
                       <td className="px-4 py-3 align-top">{post._count.comments}</td>
                       <td className="px-4 py-3 align-top">
                         <div className="flex justify-end gap-2">

@@ -34,6 +34,8 @@ type PostItem = {
   };
   _count: {
     comments: number;
+    likes?: number;
+    bookmarks?: number;
   };
 };
 
@@ -83,6 +85,7 @@ export default function AdminPostsPage() {
   const [coverImageMode, setCoverImageMode] = useState<CoverImageMode>('url');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<PostForm>(EMPTY_FORM);
+  const [searchTerm, setSearchTerm] = useState('');
 
   const loadCategories = async () => {
     const res = await api.get<CategoryItem[]>('/categories');
@@ -92,11 +95,11 @@ export default function AdminPostsPage() {
     }
   };
 
-  const loadPosts = async (nextPage = page) => {
+  const loadPosts = async (nextPage = page, query = searchTerm) => {
     setLoading(true);
     try {
       const res = await api.get<PaginatedResponse<PostItem>>('/admin/posts', {
-        params: { page: nextPage, limit: 10 },
+        params: { page: nextPage, limit: 10, ...(query ? { search: query } : {}) },
       });
       setItems(res.data.data);
       setMeta(res.data.meta);
@@ -108,8 +111,13 @@ export default function AdminPostsPage() {
 
   useEffect(() => {
     void loadCategories();
-    void loadPosts(1);
+    void loadPosts(1, '');
   }, []);
+
+  const handleSearchSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    void loadPosts(1, searchTerm);
+  };
 
   const toPayload = () => ({
     title: form.title.trim(),
@@ -412,8 +420,36 @@ export default function AdminPostsPage() {
         </div>
       )}
 
+      <div className="flex flex-col sm:flex-row items-center gap-3">
+        <form className="flex w-full md:w-1/2 gap-2" onSubmit={handleSearchSubmit}>
+          <input
+            type="text"
+            placeholder="Cari judul, konten, atau tags..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="flex-1 rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 px-3 py-2 text-sm"
+          />
+          <button
+            type="submit"
+            className="px-4 py-2 bg-[#0644C0] hover:bg-[#0644C0]/90 text-white dark:bg-blue-600 dark:hover:bg-blue-500 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors"
+          >
+            Cari
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchTerm('');
+              void loadPosts(1, '');
+            }}
+            className="px-4 py-2 border border-neutral-200 hover:bg-neutral-50 dark:border-white/10 dark:hover:bg-white/5 text-neutral-700 dark:text-neutral-300 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors"
+          >
+            Reset
+          </button>
+        </form>
+      </div>
+
       <div className="rounded-xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900/40 overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full text-sm whitespace-nowrap">
           <thead className="bg-neutral-100/80 dark:bg-white/5">
             <tr>
               <th className="text-left px-4 py-3">Post</th>
@@ -421,7 +457,9 @@ export default function AdminPostsPage() {
               <th className="text-left px-4 py-3">Status</th>
               <th className="text-left px-4 py-3">Views</th>
               <th className="text-left px-4 py-3">Unique</th>
-              <th className="text-left px-4 py-3">View Events</th>
+              <th className="text-left px-4 py-3">Events</th>
+              <th className="text-left px-4 py-3">Likes</th>
+              <th className="text-left px-4 py-3">Saves</th>
               <th className="text-left px-4 py-3">Komentar</th>
               <th className="text-right px-4 py-3">Aksi</th>
             </tr>
@@ -429,11 +467,11 @@ export default function AdminPostsPage() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-neutral-500">Loading...</td>
+                <td colSpan={10} className="px-4 py-8 text-center text-neutral-500">Loading...</td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-neutral-500">Belum ada post.</td>
+                <td colSpan={10} className="px-4 py-8 text-center text-neutral-500">Belum ada post.</td>
               </tr>
             ) : (
               items.map((post) => (
@@ -451,7 +489,9 @@ export default function AdminPostsPage() {
                   <td className="px-4 py-3">{NUMBER_FORMAT.format(post.views ?? 0)}</td>
                   <td className="px-4 py-3">{NUMBER_FORMAT.format(post.uniqueViews ?? 0)}</td>
                   <td className="px-4 py-3">{NUMBER_FORMAT.format(post.viewEvents ?? 0)}</td>
-                  <td className="px-4 py-3">{post._count.comments}</td>
+                  <td className="px-4 py-3">{NUMBER_FORMAT.format(post._count.likes ?? 0)}</td>
+                  <td className="px-4 py-3">{NUMBER_FORMAT.format(post._count.bookmarks ?? 0)}</td>
+                  <td className="px-4 py-3">{NUMBER_FORMAT.format(post._count.comments ?? 0)}</td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-2">
                       <a
