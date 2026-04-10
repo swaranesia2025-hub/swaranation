@@ -14,7 +14,7 @@ export class UploadService {
 
   async uploadImage(
     file: Express.Multer.File,
-    folder: string = 'urgenz-blog',
+    folder = 'urgenz-blog',
   ): Promise<string> {
     if (!file) throw new BadRequestException('No file provided');
 

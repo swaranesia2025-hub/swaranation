@@ -292,6 +292,23 @@ export class PostService implements OnModuleDestroy {
     return this.mapPostRecord(post);
   }
 
+  async getPreview(id: string, actor: PostActorContext) {
+    const post = await this.prisma.withRetry(() =>
+      this.prisma.post.findUnique({
+        where: { id },
+        include: postInclude,
+      }),
+    );
+
+    if (!post) {
+      throw new NotFoundException('Post not found');
+    }
+
+    this.assertCanManagePost(actor, post.authorId);
+
+    return this.mapPostRecord(post);
+  }
+
   async trackArticleView(postId: string, input: TrackViewInput): Promise<TrackViewResult> {
     const post = await this.prisma.post.findFirst({
       where: {

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import api, { uploadApi } from '@/lib/api';
 
@@ -494,6 +495,13 @@ export default function AdminPostsPage() {
                   <td className="px-4 py-3">{NUMBER_FORMAT.format(post._count.comments ?? 0)}</td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-2">
+                      <Link
+                        href={`/preview/${post.id}`}
+                        target="_blank"
+                        className="px-2 py-1 rounded-md border text-blue-600 border-blue-200 dark:border-blue-900/30 text-xs"
+                      >
+                        Preview
+                      </Link>
                       <a
                         href={`/posts/${post.slug}`}
                         target="_blank"

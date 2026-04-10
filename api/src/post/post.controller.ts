@@ -54,6 +54,19 @@ export class PostController {
     return this.postService.checkSlugAvailability(query.value, query.excludeId);
   }
 
+  @UseGuards(RolesGuard)
+  @Roles(...POST_EDITOR_ROLES)
+  @Get('preview/:id')
+  getPreview(
+    @Param('id') id: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.postService.getPreview(id, {
+      id: user.sub,
+      role: user.role as Role,
+    });
+  }
+
   @Public()
   @Get(':slug')
   findBySlug(@Param('slug') slug: string) {
