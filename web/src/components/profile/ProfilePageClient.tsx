@@ -549,28 +549,28 @@ export default function ProfilePageClient() {
                       </CardHeader>
                       <CardContent className="space-y-6 pt-6">
                         <div className="grid gap-2">
-                          <p className="text-sm font-medium text-slate-500">Nama Lengkap</p>
-                          <p className="text-base font-medium text-slate-900">
-                            {fullName || <span className="italic text-slate-400">Belum diisi</span>}
+                          <p className="text-sm font-medium text-slate-500 dark:text-neutral-400">Nama Lengkap</p>
+                          <p className="text-base font-medium text-slate-900 dark:text-neutral-100">
+                            {fullName || <span className="italic text-slate-400 dark:text-neutral-500">Belum diisi</span>}
                           </p>
                         </div>
                         <div className="grid gap-2">
-                          <p className="text-sm font-medium text-slate-500">Nama Pengguna</p>
-                          <p className="text-base font-medium text-slate-900">{profile?.username}</p>
+                          <p className="text-sm font-medium text-slate-500 dark:text-neutral-400">Nama Pengguna</p>
+                          <p className="text-base font-medium text-slate-900 dark:text-neutral-100">{profile?.username}</p>
                         </div>
                         <div className="grid gap-2">
-                          <p className="text-sm font-medium text-slate-500">Email Utama</p>
-                          <p className="text-base text-slate-900">{profile?.email}</p>
+                          <p className="text-sm font-medium text-slate-500 dark:text-neutral-400">Email Utama</p>
+                          <p className="text-base text-slate-900 dark:text-neutral-100">{profile?.email}</p>
                         </div>
                         <div className="grid gap-2">
-                          <p className="text-sm font-medium text-slate-500">Biografi</p>
-                          <p className="text-base leading-relaxed text-slate-700">
-                            {profile?.bio?.trim() ? profile.bio : <span className="italic text-slate-400">Anda belum menulis apa pun tentang diri Anda.</span>}
+                          <p className="text-sm font-medium text-slate-500 dark:text-neutral-400">Biografi</p>
+                          <p className="text-base leading-relaxed text-slate-700 dark:text-neutral-300">
+                            {profile?.bio?.trim() ? profile.bio : <span className="italic text-slate-400 dark:text-neutral-500">Anda belum menulis apa pun tentang diri Anda.</span>}
                           </p>
                         </div>
                         {isAuthorProfile ? (
                           <div className="grid gap-2">
-                            <p className="text-sm font-medium text-slate-500">Social Media</p>
+                            <p className="text-sm font-medium text-slate-500 dark:text-neutral-400">Social Media</p>
                             {socialEntries.length > 0 ? (
                               <div className="flex flex-col gap-2">
                                 {socialEntries.map((entry) => (
@@ -579,15 +579,15 @@ export default function ProfilePageClient() {
                                     href={entry.href}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-sm font-medium text-[#0644C0] hover:underline"
+                                    className="text-sm font-medium text-[#0644C0] hover:underline dark:text-[#7aa7ff]"
                                   >
                                     {entry.label}
                                   </a>
                                 ))}
                               </div>
                             ) : (
-                              <p className="text-base leading-relaxed text-slate-700">
-                                <span className="italic text-slate-400">Belum ada social media yang ditambahkan.</span>
+                              <p className="text-base leading-relaxed text-slate-700 dark:text-neutral-300">
+                                <span className="italic text-slate-400 dark:text-neutral-500">Belum ada social media yang ditambahkan.</span>
                               </p>
                             )}
                           </div>

@@ -24,7 +24,7 @@ export const footerLinkGroups: FooterLinkGroup[] = [
     links: [
       { label: 'Panduan', href: '/guidelines' },
       { label: 'Buletin', href: '/newsletter' },
-      { label: 'Kontak', href: '/contact' },
+      { label: 'Hubungi Kami', href: '/contact' },
       { label: 'Privasi', href: '/privacy' },
     ],
   },

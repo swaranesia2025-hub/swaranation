@@ -165,8 +165,28 @@ export default function AuthorMyArticlesPage() {
 
   if (isLoading || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-transparent">
-        <div className="w-10 h-10 border-4 border-[#0644C0]/20 border-t-[#0644C0] rounded-full animate-spin" />
+      <div className="min-h-screen bg-[radial-gradient(circle_at_top,_#e6eefc_0%,_#f8fafc_42%,_#eef4fb_100%)] text-slate-900 dark:bg-neutral-950 dark:text-neutral-100">
+        <Navbar />
+        <main className="mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 lg:px-8">
+          <div className="mb-8 space-y-3">
+            <div className="h-3 w-36 animate-pulse rounded bg-slate-200 dark:bg-neutral-800" />
+            <div className="h-10 w-72 animate-pulse rounded bg-slate-200 dark:bg-neutral-800" />
+            <div className="h-4 w-full max-w-2xl animate-pulse rounded bg-slate-200 dark:bg-neutral-800" />
+          </div>
+
+          <section className="rounded-3xl border border-slate-200/80 bg-white/95 p-4 shadow-[0_20px_50px_-35px_rgba(15,23,42,0.65)] dark:border-white/10 dark:bg-neutral-900 sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div className="h-7 w-40 animate-pulse rounded bg-slate-200 dark:bg-neutral-800" />
+              <div className="h-4 w-32 animate-pulse rounded bg-slate-200 dark:bg-neutral-800" />
+            </div>
+            <div className="mb-4 h-10 w-full max-w-sm animate-pulse rounded-xl bg-slate-200 dark:bg-neutral-800" />
+            <div className="space-y-2 rounded-2xl border border-slate-200 p-3 dark:border-white/10">
+              {Array.from({ length: 5 }).map((_, index) => (
+                <div key={index} className="h-14 animate-pulse rounded-lg bg-slate-100 dark:bg-neutral-800" />
+              ))}
+            </div>
+          </section>
+        </main>
       </div>
     );
   }
@@ -176,7 +196,7 @@ export default function AuthorMyArticlesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top,_#e6eefc_0%,_#f8fafc_42%,_#eef4fb_100%)] text-slate-900">
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top,_#e6eefc_0%,_#f8fafc_42%,_#eef4fb_100%)] text-slate-900 dark:bg-neutral-950 dark:text-neutral-100">
       <Navbar />
 
       <main className="mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 lg:px-8">
@@ -186,7 +206,7 @@ export default function AuthorMyArticlesPage() {
             <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">
               Artikel Saya
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-slate-600">
+            <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-neutral-400">
               Kelola daftar artikel Anda dengan pencarian judul, pagination, dan akses cepat ke detail artikel.
             </p>
           </div>
@@ -200,10 +220,10 @@ export default function AuthorMyArticlesPage() {
           </div>
         </div>
 
-        <section className="rounded-3xl border border-slate-200/80 bg-white/95 p-4 shadow-[0_20px_50px_-35px_rgba(15,23,42,0.65)] sm:p-6">
+        <section className="rounded-3xl border border-slate-200/80 bg-white/95 p-4 shadow-[0_20px_50px_-35px_rgba(15,23,42,0.65)] dark:border-white/10 dark:bg-neutral-900 sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-xl font-black text-slate-900">Daftar Artikel</h2>
-            <p className="text-xs text-slate-500">{meta?.total ?? items.length} artikel ditemukan</p>
+            <h2 className="text-xl font-black text-slate-900 dark:text-white">Daftar Artikel</h2>
+            <p className="text-xs text-slate-500 dark:text-neutral-400">{meta?.total ?? items.length} artikel ditemukan</p>
           </div>
 
           <form onSubmit={(event) => void handleSearch(event)} className="mb-4 flex flex-wrap items-center gap-2">
@@ -211,7 +231,7 @@ export default function AuthorMyArticlesPage() {
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
               placeholder="Cari judul artikel..."
-              className="h-9 w-full rounded-xl border-slate-200 md:max-w-sm"
+              className="h-9 w-full rounded-xl border-slate-200 md:max-w-sm dark:border-white/10 dark:bg-neutral-950 dark:text-neutral-100"
               disabled={fetching}
             />
             <Button
@@ -228,14 +248,14 @@ export default function AuthorMyArticlesPage() {
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-9 px-3 text-slate-600"
+                className="h-9 px-3 text-slate-600 dark:text-neutral-300"
                 onClick={() => void clearSearch()}
                 disabled={fetching}
               >
                 Reset
               </Button>
             ) : null}
-            {search ? <p className="text-xs text-slate-500">Filter aktif: "{search}"</p> : null}
+            {search ? <p className="text-xs text-slate-500 dark:text-neutral-400">Filter aktif: "{search}"</p> : null}
           </form>
 
           {error ? (
@@ -244,9 +264,9 @@ export default function AuthorMyArticlesPage() {
             </div>
           ) : null}
 
-          <div className="overflow-x-auto rounded-2xl border border-slate-200">
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/10">
             <table className="w-full text-sm">
-              <thead className="bg-transparent">
+              <thead className="bg-transparent text-slate-700 dark:text-neutral-300">
                 <tr>
                   <th className="px-4 py-3 text-left font-semibold">Post</th>
                   <th className="px-4 py-3 text-left font-semibold">Kategori</th>
@@ -258,25 +278,27 @@ export default function AuthorMyArticlesPage() {
               </thead>
               <tbody>
                 {fetching ? (
-                  <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
-                      Loading...
-                    </td>
-                  </tr>
+                  Array.from({ length: 5 }).map((_, index) => (
+                    <tr key={`skeleton-${index}`} className="border-t border-slate-200 dark:border-white/10">
+                      <td className="px-4 py-3" colSpan={6}>
+                        <div className="h-10 w-full animate-pulse rounded-lg bg-slate-100 dark:bg-neutral-800" />
+                      </td>
+                    </tr>
+                  ))
                 ) : items.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                    <td colSpan={6} className="px-4 py-8 text-center text-slate-500 dark:text-neutral-400">
                       {search ? 'Tidak ada artikel yang cocok dengan pencarian judul.' : 'Belum ada artikel.'}
                     </td>
                   </tr>
                 ) : (
                   items.map((post) => (
-                    <tr key={post.id} className="border-t border-slate-200">
+                    <tr key={post.id} className="border-t border-slate-200 dark:border-white/10">
                       <td className="px-4 py-3 align-top">
-                        <p className="font-semibold text-slate-900">{post.title}</p>
-                        <p className="text-xs text-slate-500">/{post.slug}</p>
+                        <p className="font-semibold text-slate-900 dark:text-neutral-100">{post.title}</p>
+                        <p className="text-xs text-slate-500 dark:text-neutral-400">/{post.slug}</p>
                       </td>
-                      <td className="px-4 py-3 align-top">{post.category?.name ?? '-'}</td>
+                      <td className="px-4 py-3 align-top text-slate-700 dark:text-neutral-300">{post.category?.name ?? '-'}</td>
                       <td className="px-4 py-3 align-top">
                         <span
                           className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${
@@ -332,7 +354,7 @@ export default function AuthorMyArticlesPage() {
           </div>
 
           {meta && meta.totalPages > 1 ? (
-            <div className="mt-4 flex items-center justify-between gap-3 text-xs text-slate-500">
+            <div className="mt-4 flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-neutral-400">
               <p>
                 Halaman {meta.page} dari {meta.totalPages} | Menampilkan {items.length} dari {meta.total}
               </p>

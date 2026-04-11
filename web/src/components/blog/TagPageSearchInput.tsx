@@ -87,7 +87,7 @@ export default function TagPageSearchInput({
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           onFocus={() => setIsSearchFocused(true)}
-          placeholder="Cari di dalam tag ini..."
+          placeholder="Cari di dalam tag ini atau #tag"
           className="h-9 flex-1 bg-transparent px-3 text-sm text-slate-700 outline-none placeholder:text-slate-400 dark:text-neutral-300 dark:placeholder:text-slate-500"
           autoComplete="off"
         />

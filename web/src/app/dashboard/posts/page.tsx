@@ -607,14 +607,38 @@ export default function AuthorPostsPage() {
 
   if (isLoading || loading || !isAuthenticated || !isAuthor) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-transparent">
-        <div className="w-10 h-10 border-4 border-[#0644C0]/20 border-t-[#0644C0] rounded-full animate-spin" />
+      <div className="min-h-screen bg-[radial-gradient(circle_at_top,_#e6eefc_0%,_#f8fafc_42%,_#eef4fb_100%)] text-slate-900 dark:bg-neutral-950 dark:text-neutral-100">
+        <Navbar />
+        <main className="mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 lg:px-8">
+          <div className="mb-8 space-y-3">
+            <div className="h-3 w-36 animate-pulse rounded bg-slate-200 dark:bg-neutral-800" />
+            <div className="h-10 w-[28rem] max-w-full animate-pulse rounded bg-slate-200 dark:bg-neutral-800" />
+            <div className="h-4 w-full max-w-2xl animate-pulse rounded bg-slate-200 dark:bg-neutral-800" />
+          </div>
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <section className="rounded-3xl border border-slate-200/80 bg-white/95 p-4 shadow-[0_20px_50px_-35px_rgba(15,23,42,0.65)] dark:border-white/10 dark:bg-neutral-900 sm:p-6">
+              <div className="space-y-3">
+                <div className="h-6 w-44 animate-pulse rounded bg-slate-200 dark:bg-neutral-800" />
+                <div className="h-11 w-full animate-pulse rounded-xl bg-slate-100 dark:bg-neutral-800" />
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="h-11 animate-pulse rounded-xl bg-slate-100 dark:bg-neutral-800" />
+                  <div className="h-11 animate-pulse rounded-xl bg-slate-100 dark:bg-neutral-800" />
+                </div>
+                <div className="h-72 animate-pulse rounded-2xl bg-slate-100 dark:bg-neutral-800" />
+              </div>
+            </section>
+            <aside className="space-y-4">
+              <div className="h-36 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-neutral-900" />
+              <div className="h-40 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-neutral-900" />
+            </aside>
+          </div>
+        </main>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top,_#e6eefc_0%,_#f8fafc_42%,_#eef4fb_100%)] text-slate-900">
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top,_#e6eefc_0%,_#f8fafc_42%,_#eef4fb_100%)] text-slate-900 dark:bg-neutral-950 dark:text-neutral-100">
       <Navbar />
 
       <main className="mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 lg:px-8">
@@ -624,32 +648,32 @@ export default function AuthorPostsPage() {
             <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">
               Tulis artikel seperti platform blog profesional
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-slate-600">
+            <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-neutral-400">
               Rich editor modern dengan inline image, auto slug, tag chips, dan autosave.
             </p>
           </div>
           <Link
             href="/dashboard"
-            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-[#0644C0]/40 hover:text-[#0644C0]"
+            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-[#0644C0]/40 hover:text-[#0644C0] dark:border-white/10 dark:bg-neutral-900 dark:text-neutral-200"
           >
             Kembali ke Dashboard
           </Link>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <section className="rounded-3xl border border-slate-200/80 bg-white/95 p-4 shadow-[0_20px_50px_-35px_rgba(15,23,42,0.65)] sm:p-6">
+          <section className="rounded-3xl border border-slate-200/80 bg-white/95 p-4 shadow-[0_20px_50px_-35px_rgba(15,23,42,0.65)] dark:border-white/10 dark:bg-neutral-900 sm:p-6">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                   {editingId ? 'Edit Artikel' : 'Draft Artikel Baru'}
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-neutral-400">
                   {editingId
                     ? 'Konten opsional saat edit. Kosongkan editor jika hanya update metadata.'
                     : 'Semua artikel author otomatis tersimpan sebagai draft.'}
                 </p>
               </div>
-              <div className="inline-flex rounded-full border border-slate-200 bg-transparent p-1">
+              <div className="inline-flex rounded-full border border-slate-200 bg-transparent p-1 dark:border-white/10">
                 <Button
                   type="button"
                   variant="ghost"
@@ -657,8 +681,8 @@ export default function AuthorPostsPage() {
                   onClick={() => setComposerMode('write')}
                   className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                     composerMode === 'write'
-                      ? 'bg-white text-[#0644C0] shadow-sm'
-                      : 'text-slate-500 hover:text-slate-700'
+                      ? 'bg-white text-[#0644C0] shadow-sm dark:bg-neutral-800 dark:text-[#7aa7ff]'
+                      : 'text-slate-500 hover:text-slate-700 dark:text-neutral-400 dark:hover:text-neutral-200'
                   }`}
                 >
                   Write
@@ -670,8 +694,8 @@ export default function AuthorPostsPage() {
                   onClick={() => setComposerMode('preview')}
                   className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                     composerMode === 'preview'
-                      ? 'bg-white text-[#0644C0] shadow-sm'
-                      : 'text-slate-500 hover:text-slate-700'
+                      ? 'bg-white text-[#0644C0] shadow-sm dark:bg-neutral-800 dark:text-[#7aa7ff]'
+                      : 'text-slate-500 hover:text-slate-700 dark:text-neutral-400 dark:hover:text-neutral-200'
                   }`}
                 >
                   Preview
@@ -694,13 +718,13 @@ export default function AuthorPostsPage() {
                 name="title"
                 render={({ field }) => (
                   <FormItem className="space-y-2">
-                    <FormLabel className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+                    <FormLabel className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-neutral-400">
                       Judul Artikel
                     </FormLabel>
                     <FormControl>
                       <Input
                         placeholder="Contoh: Belajar Next.js untuk Pemula"
-                        className="h-11 rounded-xl border-slate-200 px-4 text-base font-semibold"
+                        className="h-11 rounded-xl border-slate-200 px-4 text-base font-semibold dark:border-white/10 dark:bg-neutral-950 dark:text-neutral-100"
                         disabled={saving}
                         {...field}
                         onChange={(event) => {
@@ -723,13 +747,13 @@ export default function AuthorPostsPage() {
                   name="slug"
                   render={({ field }) => (
                     <FormItem className="space-y-2">
-                      <FormLabel className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+                      <FormLabel className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-neutral-400">
                         Slug
                       </FormLabel>
                       <FormControl>
                         <Input
                           placeholder="belajar-nextjs-untuk-pemula"
-                          className="h-11 rounded-xl border-slate-200 px-4"
+                          className="h-11 rounded-xl border-slate-200 px-4 dark:border-white/10 dark:bg-neutral-950 dark:text-neutral-100"
                           disabled={saving}
                           {...field}
                           onChange={(event) => {
@@ -777,11 +801,11 @@ export default function AuthorPostsPage() {
                   name="thumbnailUrl"
                   render={({ field }) => (
                     <FormItem className="space-y-2">
-                      <FormLabel className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+                      <FormLabel className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-neutral-400">
                         Gambar Utama Artikel
                       </FormLabel>
                       
-                      <div className="inline-flex rounded-full border border-slate-200 bg-transparent p-1">
+                      <div className="inline-flex rounded-full border border-slate-200 bg-transparent p-1 dark:border-white/10">
                         <Button
                           type="button"
                           variant="ghost"
@@ -789,8 +813,8 @@ export default function AuthorPostsPage() {
                           onClick={() => setCoverImageMode('url')}
                           className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                             coverImageMode === 'url'
-                              ? 'bg-white text-[#0644C0] shadow-sm'
-                              : 'text-slate-500 hover:text-slate-700'
+                              ? 'bg-white text-[#0644C0] shadow-sm dark:bg-neutral-800 dark:text-[#7aa7ff]'
+                              : 'text-slate-500 hover:text-slate-700 dark:text-neutral-400 dark:hover:text-neutral-200'
                           }`}
                         >
                           URL
@@ -802,8 +826,8 @@ export default function AuthorPostsPage() {
                           onClick={() => setCoverImageMode('upload')}
                           className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                             coverImageMode === 'upload'
-                              ? 'bg-white text-[#0644C0] shadow-sm'
-                              : 'text-slate-500 hover:text-slate-700'
+                              ? 'bg-white text-[#0644C0] shadow-sm dark:bg-neutral-800 dark:text-[#7aa7ff]'
+                              : 'text-slate-500 hover:text-slate-700 dark:text-neutral-400 dark:hover:text-neutral-200'
                           }`}
                         >
                           Upload Cloudinary
@@ -814,7 +838,7 @@ export default function AuthorPostsPage() {
                         <FormControl>
                           <Input
                             placeholder="https://example.com/main-cover.jpg"
-                            className="h-11 rounded-xl border-slate-200 px-4"
+                            className="h-11 rounded-xl border-slate-200 px-4 dark:border-white/10 dark:bg-neutral-950 dark:text-neutral-100"
                             disabled={saving || coverUploading}
                             {...field}
                             onChange={(event) => {
@@ -841,15 +865,15 @@ export default function AuthorPostsPage() {
                             {coverUploading ? 'Uploading...' : 'Upload Gambar Utama'}
                           </Button>
                           {field.value ? (
-                            <p className="text-xs text-slate-500">URL cloudinary tersimpan: {field.value}</p>
+                            <p className="text-xs text-slate-500 dark:text-neutral-400">URL cloudinary tersimpan: {field.value}</p>
                           ) : (
-                            <p className="text-xs text-slate-500">Belum ada gambar yang diupload.</p>
+                            <p className="text-xs text-slate-500 dark:text-neutral-400">Belum ada gambar yang diupload.</p>
                           )}
                         </div>
                       )}
 
                       {field.value ? (
-                        <div className="overflow-hidden rounded-xl border border-slate-200 bg-transparent">
+                        <div className="overflow-hidden rounded-xl border border-slate-200 bg-transparent dark:border-white/10">
                           <img
                             src={field.value}
                             alt="Preview gambar utama"
@@ -871,7 +895,7 @@ export default function AuthorPostsPage() {
                   name="categoryId"
                   render={({ field }) => (
                     <FormItem className="space-y-2">
-                      <FormLabel className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+                      <FormLabel className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-neutral-400">
                         Kategori
                       </FormLabel>
                       <Select
@@ -887,7 +911,7 @@ export default function AuthorPostsPage() {
                         value={field.value}
                       >
                         <FormControl>
-                          <SelectTrigger className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm">
+                          <SelectTrigger className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-white/10 dark:bg-neutral-950 dark:text-neutral-100">
                             <SelectValue placeholder="Pilih Kategori" />
                           </SelectTrigger>
                         </FormControl>
@@ -904,8 +928,8 @@ export default function AuthorPostsPage() {
                   )}
                 />
 
-                <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
-                  Status artikel author akan disimpan sebagai <span className="font-semibold text-slate-900">DRAFT</span>.
+                <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 dark:border-white/10 dark:bg-neutral-950 dark:text-neutral-300">
+                  Status artikel author akan disimpan sebagai <span className="font-semibold text-slate-900 dark:text-neutral-100">DRAFT</span>.
                 </div>
               </div>
 
@@ -914,7 +938,7 @@ export default function AuthorPostsPage() {
                 name="tags"
                 render={({ field }) => (
                   <FormItem className="space-y-2">
-                    <FormLabel className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+                    <FormLabel className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-neutral-400">
                       Tags
                     </FormLabel>
                     <FormControl>
@@ -946,10 +970,10 @@ export default function AuthorPostsPage() {
                 render={({ field }) => (
                   <FormItem className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <FormLabel className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+                      <FormLabel className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-neutral-400">
                         Konten Artikel
                       </FormLabel>
-                      <span className="text-xs text-slate-500">{editorCharacterCount} karakter</span>
+                      <span className="text-xs text-slate-500 dark:text-neutral-400">{editorCharacterCount} karakter</span>
                     </div>
 
                     <FormControl>
@@ -968,11 +992,11 @@ export default function AuthorPostsPage() {
                           }}
                         />
                       ) : (
-                        <div className="rounded-2xl border border-slate-200 bg-white p-3">
+                        <div className="rounded-2xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-neutral-950">
                           {editorCharacterCount > 0 ? (
                             <ArticleContentViewer content={field.value} />
                           ) : (
-                            <p className="rounded-xl border border-dashed border-slate-200 bg-transparent p-6 text-center text-sm text-slate-500">
+                            <p className="rounded-xl border border-dashed border-slate-200 bg-transparent p-6 text-center text-sm text-slate-500 dark:border-white/10 dark:text-neutral-400">
                               Belum ada konten untuk dipreview.
                             </p>
                           )}
@@ -1087,11 +1111,11 @@ export default function AuthorPostsPage() {
           </aside>
         </div>
 
-        <section className="mt-8 rounded-3xl border border-slate-200/80 bg-white/95 p-4 shadow-[0_20px_50px_-35px_rgba(15,23,42,0.65)] sm:p-6">
+        <section className="mt-8 rounded-3xl border border-slate-200/80 bg-white/95 p-4 shadow-[0_20px_50px_-35px_rgba(15,23,42,0.65)] dark:border-white/10 dark:bg-neutral-900 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-xl font-black text-slate-900">Artikel Saya</h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <h2 className="text-xl font-black text-slate-900 dark:text-white">Artikel Saya</h2>
+              <p className="mt-1 text-sm text-slate-500 dark:text-neutral-400">
                 Daftar artikel dipindahkan ke halaman khusus agar alur menulis lebih fokus.
               </p>
             </div>

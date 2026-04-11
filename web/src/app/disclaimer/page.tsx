@@ -1,5 +1,6 @@
 import Container from '@/components/ui/Container';
 import Navbar from '@/components/layout/Navbar';
+import SiteFooter from '@/components/layout/SiteFooter';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -33,6 +34,8 @@ export default function DisclaimerPage() {
           </div>
         </Container>
       </main>
+
+      <SiteFooter groups={[]} socialLinks={[]} />
     </div>
   );
 }
