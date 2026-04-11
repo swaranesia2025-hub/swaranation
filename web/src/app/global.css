@@ -64,7 +64,6 @@ pre {
 }
 svg {
   display: block;
-  vertical-align: middle;
   shape-rendering: auto;
   text-rendering: optimizeLegibility;
 }
@@ -664,6 +663,21 @@ summary svg {
   margin-right: 0;
   max-width: 100%;
 }
+
+.article-image-left {
+  float: left;
+  margin: 1.45rem 1.45rem 1.45rem 0;
+}
+
+.article-image-right {
+  float: right;
+  margin: 1.45rem 0 1.45rem 1.45rem;
+}
+
+.article-image[data-width='25'] { width: 25%; max-width: 25%; }
+.article-image[data-width='50'] { width: 50%; max-width: 50%; }
+.article-image[data-width='75'] { width: 75%; max-width: 75%; }
+.article-image[data-width='100'] { width: 100%; max-width: 100%; }
 
 .article-image-caption {
   color: #64748b;

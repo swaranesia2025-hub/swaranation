@@ -89,7 +89,7 @@ type ReplyListResponse = {
   };
 };
 
-import { Send, Copy, Bookmark } from 'lucide-react';
+import { Send, Copy, Bookmark, Loader2 } from 'lucide-react';
 
 const ShareIconFB = () => (
   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -621,6 +621,13 @@ export default function PostDetailPage() {
                 <div className="h-4 bg-slate-200 dark:bg-neutral-800 rounded w-full" />
                 <div className="h-4 bg-slate-200 dark:bg-neutral-800 rounded w-11/12" />
               </div>
+              <div className="space-y-4 pt-4">
+                <div className="h-4 bg-slate-200 dark:bg-neutral-800 rounded w-full" />
+                <div className="h-4 bg-slate-200 dark:bg-neutral-800 rounded w-full" />
+                <div className="h-4 bg-slate-200 dark:bg-neutral-800 rounded w-10/12" />
+                <div className="h-4 bg-slate-200 dark:bg-neutral-800 rounded w-full" />
+                <div className="h-4 bg-slate-200 dark:bg-neutral-800 rounded w-11/12" />
+              </div>
             </div>
           ) : !post ? (
             <div className="mt-10 p-12 rounded-2xl border border-dashed border-slate-300 dark:border-neutral-700 text-center text-slate-500 dark:text-slate-400">
@@ -680,9 +687,13 @@ export default function PostDetailPage() {
                           : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
-                      <svg width="28" height="28" viewBox="0 0 24 24" fill={interaction.liked ? "currentColor" : "none"} xmlns="http://www.w3.org/2000/svg">
-                        <path d="M4.31802 6.31802C2.56066 8.07538 2.56066 10.9246 4.31802 12.682L12.0001 20.364L19.682 12.682C21.4393 10.9246 21.4393 8.07538 19.682 6.31802C17.9246 4.56066 15.0754 4.56066 13.318 6.31802L12.0001 7.63604L10.682 6.31802C8.92462 4.56066 6.07538 4.56066 4.31802 6.31802Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                      </svg>
+                      {liking ? (
+                        <Loader2 className="animate-spin" size={28} />
+                      ) : (
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill={interaction.liked ? "currentColor" : "none"} xmlns="http://www.w3.org/2000/svg">
+                          <path d="M4.31802 6.31802C2.56066 8.07538 2.56066 10.9246 4.31802 12.682L12.0001 20.364L19.682 12.682C21.4393 10.9246 21.4393 8.07538 19.682 6.31802C17.9246 4.56066 15.0754 4.56066 13.318 6.31802L12.0001 7.63604L10.682 6.31802C8.92462 4.56066 6.07538 4.56066 4.31802 6.31802Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        </svg>
+                      )}
                     </button>
                     <button
                       aria-label="Bookmark post"
@@ -694,7 +705,11 @@ export default function PostDetailPage() {
                           : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
-                      <BookmarkIcon filled={interaction.bookmarked} />
+                      {bookmarking ? (
+                        <Loader2 className="animate-spin" size={28} />
+                      ) : (
+                        <BookmarkIcon filled={interaction.bookmarked} />
+                      )}
                     </button>
                   </div>
                 </div>

@@ -480,10 +480,6 @@ export class PostService implements OnModuleDestroy {
       throw new ForbiddenException('Only SUPERADMIN can change featured status');
     }
 
-    if (!actorIsSuperadmin && dto.status === 'PUBLISHED') {
-      throw new ForbiddenException('AUTHOR cannot publish posts');
-    }
-
     if (dto.isFeatured === true && !existing.isFeatured) {
       await this.clearFeaturedFlag(existing.id);
     }
@@ -526,23 +522,23 @@ export class PostService implements OnModuleDestroy {
       };
     }
 
-    if (dto.status && actorIsSuperadmin) {
-      data.status = dto.status;
-      if (dto.status === 'PUBLISHED' && existing.status !== 'PUBLISHED') {
-        data.publishedAt = new Date();
+    if (actorIsSuperadmin) {
+      if (dto.status) {
+        data.status = dto.status;
+        if (dto.status === 'PUBLISHED' && existing.status !== 'PUBLISHED') {
+          data.publishedAt = new Date();
+        }
+        if (dto.status === 'DRAFT') {
+          data.publishedAt = null;
+        }
       }
-      if (dto.status === 'DRAFT') {
-        data.publishedAt = null;
-      }
+    } else {
+      data.status = 'DRAFT';
+      data.publishedAt = null;
     }
 
     if (dto.isFeatured !== undefined) {
       data.isFeatured = dto.isFeatured;
-    }
-
-    if (!actorIsSuperadmin) {
-      data.status = 'DRAFT';
-      data.publishedAt = null;
     }
 
     const updated = await this.prisma.post.update({
@@ -1032,8 +1028,35 @@ export class PostService implements OnModuleDestroy {
   }
 
   private buildExcerpt(content: string, maxLength = 190) {
-    const plain = content
-      .replace(/<[^>]*>/g, ' ')
+    let plain = '';
+    
+    try {
+      if (content.trim().startsWith('{')) {
+        const parsed = JSON.parse(content);
+        
+        const extractText = (node: any): string => {
+          if (!node) return '';
+          if (node.type === 'text' && typeof node.text === 'string') {
+            return node.text;
+          }
+          if (Array.isArray(node.content)) {
+            return node.content.map(extractText).join(' ');
+          }
+          if (Array.isArray(node)) {
+            return node.map(extractText).join(' ');
+          }
+          return '';
+        };
+        
+        plain = extractText(parsed);
+      } else {
+        plain = content.replace(/<[^>]*>/g, ' ');
+      }
+    } catch {
+      plain = content.replace(/<[^>]*>/g, ' ');
+    }
+
+    plain = plain
       .replace(/\s+/g, ' ')
       .trim();
 

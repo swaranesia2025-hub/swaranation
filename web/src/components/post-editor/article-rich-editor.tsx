@@ -2,6 +2,10 @@
 
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import {
+  AlignCenter,
+  AlignJustify,
+  AlignLeft,
+  AlignRight,
   Bold,
   Code2,
   Heading1,
@@ -90,10 +94,15 @@ export function ArticleRichEditor({
           isOrderedList: false,
           isQuote: false,
           isCodeBlock: false,
+          isAlignLeft: false,
+          isAlignCenter: false,
+          isAlignRight: false,
+          isAlignJustify: false,
           canUndo: false,
           canRedo: false,
           isImageActive: false,
-          imageLayout: 'center' as const,
+          imageLayout: 'center' as 'center' | 'full' | 'left' | 'right',
+          imageWidth: '100',
           imageCaption: '',
         };
       }
@@ -108,12 +117,17 @@ export function ArticleRichEditor({
         isOrderedList: currentEditor.isActive('orderedList'),
         isQuote: currentEditor.isActive('blockquote'),
         isCodeBlock: currentEditor.isActive('codeBlock'),
+        isAlignLeft: currentEditor.isActive({ textAlign: 'left' }),
+        isAlignCenter: currentEditor.isActive({ textAlign: 'center' }),
+        isAlignRight: currentEditor.isActive({ textAlign: 'right' }),
+        isAlignJustify: currentEditor.isActive({ textAlign: 'justify' }),
         canUndo: currentEditor.can().chain().focus().undo().run(),
         canRedo: currentEditor.can().chain().focus().redo().run(),
         isImageActive: currentEditor.isActive('articleImage'),
         imageLayout:
-          (currentEditor.getAttributes('articleImage').layout as 'center' | 'full' | undefined) ??
+          (currentEditor.getAttributes('articleImage').layout as 'center' | 'full' | 'left' | 'right' | undefined) ??
           'center',
+        imageWidth: (currentEditor.getAttributes('articleImage').width as string | undefined) ?? '100',
         imageCaption: (currentEditor.getAttributes('articleImage').caption as string | undefined) ?? '',
       };
     },
@@ -308,6 +322,41 @@ export function ArticleRichEditor({
 
         <div className="mx-1 h-5 w-px bg-slate-200" />
 
+        <ToolbarButton
+          ariaLabel="Align left"
+          active={editorState.isAlignLeft}
+          onClick={() => editor.chain().focus().setTextAlign('left').run()}
+          disabled={disabled}
+        >
+          <AlignLeft className="size-4" />
+        </ToolbarButton>
+        <ToolbarButton
+          ariaLabel="Align center"
+          active={editorState.isAlignCenter}
+          onClick={() => editor.chain().focus().setTextAlign('center').run()}
+          disabled={disabled}
+        >
+          <AlignCenter className="size-4" />
+        </ToolbarButton>
+        <ToolbarButton
+          ariaLabel="Align right"
+          active={editorState.isAlignRight}
+          onClick={() => editor.chain().focus().setTextAlign('right').run()}
+          disabled={disabled}
+        >
+          <AlignRight className="size-4" />
+        </ToolbarButton>
+        <ToolbarButton
+          ariaLabel="Align justify"
+          active={editorState.isAlignJustify}
+          onClick={() => editor.chain().focus().setTextAlign('justify').run()}
+          disabled={disabled}
+        >
+          <AlignJustify className="size-4" />
+        </ToolbarButton>
+
+        <div className="mx-1 h-5 w-px bg-slate-200" />
+
         <Button
           type="button"
           variant="outline"
@@ -352,6 +401,16 @@ export function ArticleRichEditor({
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Image</p>
           <Button
             type="button"
+            variant={editorState.imageLayout === 'left' ? 'secondary' : 'outline'}
+            size="sm"
+            onClick={() => editor.chain().focus().updateAttributes('articleImage', { layout: 'left' }).run()}
+            disabled={disabled}
+            className="rounded-full"
+          >
+            <AlignLeft className="size-3.5" /> Left
+          </Button>
+          <Button
+            type="button"
             variant={editorState.imageLayout === 'center' ? 'secondary' : 'outline'}
             size="sm"
             onClick={() => editor.chain().focus().updateAttributes('articleImage', { layout: 'center' }).run()}
@@ -362,23 +421,57 @@ export function ArticleRichEditor({
           </Button>
           <Button
             type="button"
+            variant={editorState.imageLayout === 'right' ? 'secondary' : 'outline'}
+            size="sm"
+            onClick={() => editor.chain().focus().updateAttributes('articleImage', { layout: 'right' }).run()}
+            disabled={disabled}
+            className="rounded-full"
+          >
+            <AlignRight className="size-3.5" /> Right
+          </Button>
+          <Button
+            type="button"
             variant={editorState.imageLayout === 'full' ? 'secondary' : 'outline'}
             size="sm"
-            onClick={() => editor.chain().focus().updateAttributes('articleImage', { layout: 'full' }).run()}
+            onClick={() => editor.chain().focus().updateAttributes('articleImage', { layout: 'full', width: '100' }).run()}
             disabled={disabled}
             className="rounded-full"
           >
             <StretchHorizontal className="size-3.5" /> Full Width
           </Button>
+
+          <div className="mx-1 h-5 w-px bg-slate-200" />
+          
+          <div className="flex items-center overflow-hidden rounded-full border border-slate-200 bg-white">
+            {['25', '50', '75', '100'].map((w) => (
+              <button
+                key={w}
+                type="button"
+                onClick={() => editor.chain().focus().updateAttributes('articleImage', { width: w }).run()}
+                disabled={disabled}
+                className={`px-3 py-1.5 text-xs font-medium transition-colors ${editorState.imageWidth === w ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'}`}
+              >
+                {w}%
+              </button>
+            ))}
+          </div>
+
           <Input
             value={editorState.imageCaption}
-            onChange={(event) =>
+            onChange={(event) => {
+              const currentPos = event.target.selectionStart;
               editor
                 .chain()
-                .focus()
                 .updateAttributes('articleImage', { caption: event.target.value.slice(0, 160) })
-                .run()
-            }
+                .run();
+                
+              setTimeout(() => {
+                 if (event.target) {
+                   event.target.focus();
+                   event.target.setSelectionRange(currentPos, currentPos);
+                 }
+              }, 0);
+            }}
             disabled={disabled}
             placeholder="Tambahkan caption gambar (opsional)"
             className="h-8 min-w-[220px] flex-1 bg-white"

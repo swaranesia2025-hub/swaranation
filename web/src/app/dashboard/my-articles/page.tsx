@@ -298,6 +298,16 @@ export default function AuthorMyArticlesPage() {
                             size="sm"
                             className="h-7 rounded-md px-2 text-xs"
                           >
+                            <Link href={`/dashboard/posts?id=${post.id}`}>
+                              Edit
+                            </Link>
+                          </Button>
+                          <Button
+                            asChild
+                            variant="outline"
+                            size="sm"
+                            className="h-7 rounded-md px-2 text-xs"
+                          >
                             <a href={`/preview/${post.id}`} target="_blank" rel="noreferrer">
                               Preview
                             </a>

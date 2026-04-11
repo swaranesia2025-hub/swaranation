@@ -96,7 +96,7 @@ const postSchema = z.object({
     }),
   categoryId: z.string().uuid('Kategori wajib dipilih'),
   tags: z.array(z.string().max(30)).max(12),
-  status: z.literal('DRAFT'),
+  status: z.enum(['DRAFT', 'PUBLISHED']),
 });
 
 type PostFormValues = z.infer<typeof postSchema>;
@@ -238,6 +238,9 @@ export default function AuthorPostsPage() {
       setLoading(true);
       setSubmitError(null);
       try {
+        const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
+        const editId = urlParams.get('id');
+
         const [categoriesRes, myPostsRes] = await Promise.all([
           api.get<CategoryItem[]>('/categories'),
           profileApi.getMyPosts({
@@ -252,39 +255,72 @@ export default function AuthorPostsPage() {
         const fallbackCategoryId = categoriesRes.data[0]?.id ?? '';
         const activeCategoryId = getValues('categoryId') || fallbackCategoryId;
 
-        if (activeCategoryId) {
-          setValue('categoryId', activeCategoryId, { shouldDirty: false });
-        }
-
-        if (!draftReady && typeof window !== 'undefined') {
-          const rawDraft = window.localStorage.getItem(DRAFT_STORAGE_KEY);
-          if (rawDraft) {
-            const draft = JSON.parse(rawDraft) as Partial<DraftPayload>;
-            const restoredCategoryId =
-              categoriesRes.data.find((item) => item.id === draft.categoryId)?.id ??
-              activeCategoryId;
-
+        if (editId) {
+          try {
+            const editRes = await api.get(`/posts/preview/${editId}`);
+            const post = editRes.data;
+            
+            setEditingId(editId);
+            const currentCategoryId = post.category?.id || activeCategoryId;
+            
             reset({
-              title: typeof draft.title === 'string' ? draft.title : '',
-              slug: normalizeSlug(
-                typeof draft.slug === 'string'
-                  ? draft.slug
-                  : typeof draft.title === 'string'
-                    ? draft.title
-                    : '',
-              ),
-              content: typeof draft.content === 'string' ? draft.content : '',
-              thumbnailUrl: typeof draft.thumbnailUrl === 'string' ? draft.thumbnailUrl : '',
-              categoryId: restoredCategoryId,
-              tags: Array.isArray(draft.tags)
-                ? draft.tags
-                    .map((tag) => normalizeTag(String(tag)))
-                    .filter(Boolean)
-                    .slice(0, 12)
-                : [],
-              status: 'DRAFT',
+              title: post.title || '',
+              slug: post.slug || '',
+              content: post.content || '',
+              thumbnailUrl: post.thumbnailUrl || '',
+              categoryId: currentCategoryId,
+              tags: Array.isArray(post.tags) ? post.tags : [],
+              status: post.status || 'DRAFT',
             });
-            setSlugManuallyEdited(Boolean(draft.slugManuallyEdited));
+            
+            setSlugManuallyEdited(true);
+            setComposerMode('write');
+            setCoverImageMode(post.thumbnailUrl ? 'url' : 'upload');
+            
+            if (activeCategoryId !== currentCategoryId) {
+              setValue('categoryId', currentCategoryId, { shouldDirty: false });
+            }
+          } catch (error) {
+            setSubmitError('Gagal memuat artikel untuk diedit. ' + mapAxiosMessage(error));
+            if (activeCategoryId) {
+              setValue('categoryId', activeCategoryId, { shouldDirty: false });
+            }
+          }
+        } else {
+          if (activeCategoryId) {
+            setValue('categoryId', activeCategoryId, { shouldDirty: false });
+          }
+
+          if (!draftReady && typeof window !== 'undefined') {
+            const rawDraft = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+            if (rawDraft) {
+              const draft = JSON.parse(rawDraft) as Partial<DraftPayload>;
+              const restoredCategoryId =
+                categoriesRes.data.find((item) => item.id === draft.categoryId)?.id ??
+                activeCategoryId;
+
+              reset({
+                title: typeof draft.title === 'string' ? draft.title : '',
+                slug: normalizeSlug(
+                  typeof draft.slug === 'string'
+                    ? draft.slug
+                    : typeof draft.title === 'string'
+                      ? draft.title
+                      : '',
+                ),
+                content: typeof draft.content === 'string' ? draft.content : '',
+                thumbnailUrl: typeof draft.thumbnailUrl === 'string' ? draft.thumbnailUrl : '',
+                categoryId: restoredCategoryId,
+                tags: Array.isArray(draft.tags)
+                  ? draft.tags
+                      .map((tag) => normalizeTag(String(tag)))
+                      .filter(Boolean)
+                      .slice(0, 12)
+                  : [],
+                status: 'DRAFT',
+              });
+              setSlugManuallyEdited(Boolean(draft.slugManuallyEdited));
+            }
           }
         }
       } catch (error) {
@@ -540,7 +576,7 @@ export default function AuthorPostsPage() {
         thumbnailUrl: values.thumbnailUrl.trim(),
         categoryId: values.categoryId,
         tags: values.tags.map((tag) => normalizeTag(tag)).filter(Boolean),
-        status: 'DRAFT' as const,
+        status: values.status,
       };
 
       if (editingId) {
@@ -550,6 +586,13 @@ export default function AuthorPostsPage() {
         };
 
         await api.patch(`/posts/${editingId}`, updatePayload);
+        
+        if (typeof window !== 'undefined') {
+          window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+        }
+        setLastSavedAt(null);
+        router.push('/dashboard/my-articles');
+        return;
       } else {
         await api.post('/posts', {
           ...payload,
@@ -557,7 +600,6 @@ export default function AuthorPostsPage() {
         });
       }
 
-      await loadTagSuggestions();
       resetComposer(values.categoryId);
 
       if (typeof window !== 'undefined') {
@@ -962,14 +1004,14 @@ export default function AuthorPostsPage() {
                   disabled={saving || coverUploading || editorUploading || slugState.checking}
                   className="h-10 rounded-full px-5"
                 >
-                  {saving ? 'Menyimpan...' : editingId ? 'Update Draft' : 'Simpan Draft'}
+                  {saving ? 'Menyimpan...' : editingId ? (statusValue === 'PUBLISHED' ? 'Update Artikel (Live)' : 'Update Draft') : 'Simpan Draft'}
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => {
                     if (editingId) {
-                      resetComposer();
+                      router.push('/dashboard/my-articles');
                       return;
                     }
 

@@ -1,10 +1,22 @@
 import type { JSONContent } from '@tiptap/core';
-import { mergeAttributes, Node } from '@tiptap/core';
+import { Extension, mergeAttributes, Node } from '@tiptap/core';
 import Placeholder from '@tiptap/extension-placeholder';
 import StarterKit from '@tiptap/starter-kit';
 import TextAlign from '@tiptap/extension-text-align';
 
-export type ArticleImageLayout = 'center' | 'full';
+export const TabIndent = Extension.create({
+  name: 'tabIndent',
+
+  addKeyboardShortcuts() {
+    return {
+      Tab: () => {
+        return this.editor.commands.insertContent('\u00A0\u00A0\u00A0\u00A0');
+      },
+    };
+  },
+});
+
+export type ArticleImageLayout = 'center' | 'full' | 'left' | 'right';
 
 type ArticleImageAttributes = {
   src: string;
@@ -12,10 +24,19 @@ type ArticleImageAttributes = {
   title?: string | null;
   caption?: string;
   layout?: ArticleImageLayout;
+  width?: string;
 };
 
 function normalizeImageLayout(layout: unknown): ArticleImageLayout {
-  return layout === 'full' ? 'full' : 'center';
+  if (layout === 'left') return 'left';
+  if (layout === 'right') return 'right';
+  if (layout === 'full') return 'full';
+  return 'center';
+}
+
+function normalizeImageWidth(width: unknown): string {
+  if (width === '25' || width === '50' || width === '75' || width === '100') return width;
+  return '100';
 }
 
 function parseArticleImageFigure(element: Element): ArticleImageAttributes | false {
@@ -34,6 +55,7 @@ function parseArticleImageFigure(element: Element): ArticleImageAttributes | fal
     title: image.getAttribute('title'),
     caption,
     layout: normalizeImageLayout(figure.getAttribute('data-layout')),
+    width: normalizeImageWidth(figure.getAttribute('data-width') || '100'),
   };
 }
 
@@ -50,6 +72,7 @@ function parseArticleImageElement(element: Element): ArticleImageAttributes | fa
     title: image.getAttribute('title'),
     caption: '',
     layout: 'center',
+    width: '100',
   };
 }
 
@@ -67,6 +90,7 @@ export const ArticleImage = Node.create({
       title: { default: null },
       caption: { default: '' },
       layout: { default: 'center' },
+      width: { default: '100' },
     };
   },
 
@@ -86,12 +110,20 @@ export const ArticleImage = Node.create({
   renderHTML({ node, HTMLAttributes }) {
     const attrs = HTMLAttributes as ArticleImageAttributes;
     const layout = normalizeImageLayout(node.attrs.layout);
+    const width = normalizeImageWidth(node.attrs.width);
     const caption = typeof node.attrs.caption === 'string' ? node.attrs.caption.trim() : '';
+
+    let className = 'article-image';
+    if (layout === 'full') className += ' article-image-full';
+    else if (layout === 'left') className += ' article-image-left';
+    else if (layout === 'right') className += ' article-image-right';
+    else className += ' article-image-center';
 
     const figureAttributes = mergeAttributes({
       'data-type': 'article-image',
       'data-layout': layout,
-      class: layout === 'full' ? 'article-image article-image-full' : 'article-image article-image-center',
+      'data-width': width,
+      class: className,
     });
 
     const imageAttributes = mergeAttributes(
