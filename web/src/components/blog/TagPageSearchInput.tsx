@@ -5,11 +5,12 @@ import { useRouter } from 'next/navigation';
 import { SearchDropdown } from '@/components/ui/SearchDropdown';
 import { useSearchStore } from '@/store/useSearchStore';
 import { buildTagHref, extractTagSlugFromSearchInput } from '@/lib/tag-utils';
+import type { ArticleSort } from '@/types/blog';
 
 interface TagPageSearchInputProps {
   tagSlug: string;
   initialSearch: string;
-  sort: string;
+  sort: ArticleSort;
   date?: string;
 }
 
