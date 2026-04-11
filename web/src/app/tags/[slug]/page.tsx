@@ -3,6 +3,7 @@ import Link from 'next/link';
 import ArticleListItem from '@/components/blog/ArticleListItem';
 import Pagination from '@/components/blog/Pagination';
 import TagPageSidebar from '@/components/blog/TagPageSidebar';
+import TagPageSearchInput from '@/components/blog/TagPageSearchInput';
 import Navbar from '@/components/layout/Navbar';
 import SiteFooter from '@/components/layout/SiteFooter';
 import { Button } from '@/components/ui/button';
@@ -153,27 +154,7 @@ export default async function TagPostsPage({ params, searchParams }: TagPageProp
                   </p>
 
                   <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                    <form
-                      action={`/tags/${encodeURIComponent(response.tag.slug)}`}
-                      method="get"
-                      className="flex w-full max-w-xl rounded-md bg-slate-100 p-1 dark:bg-neutral-800"
-                    >
-                      <input
-                        type="search"
-                        name="search"
-                        defaultValue={search}
-                        placeholder="Cari di dalam tag ini..."
-                        className="h-9 flex-1 bg-transparent px-3 text-sm text-slate-700 outline-none placeholder:text-slate-400 dark:text-neutral-300 dark:placeholder:text-slate-500"
-                      />
-                      {sort !== 'latest' ? <input type="hidden" name="sort" value={sort} /> : null}
-                      {date ? <input type="hidden" name="date" value={date} /> : null}
-                      <button
-                        type="submit"
-                        className="h-9 rounded-md bg-[#0644C0] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#08399f]"
-                      >
-                        Cari
-                      </button>
-                    </form>
+                    <TagPageSearchInput tagSlug={response.tag.slug} initialSearch={search} sort={sort} date={date} />
 
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
@@ -289,3 +270,4 @@ export default async function TagPostsPage({ params, searchParams }: TagPageProp
     );
   }
 }
+

@@ -203,7 +203,12 @@ export default function Navbar() {
                   onSelect={(keyword) => {
                     setSearchInput(keyword);
                     setIsSearchFocused(false);
-                    router.push(`/articles?search=${encodeURIComponent(keyword)}`);
+                    const tagSlug = extractTagSlugFromSearchInput(keyword);
+                    if (tagSlug) {
+                      router.push(buildTagHref(tagSlug));
+                    } else {
+                      router.push(`/articles?search=${encodeURIComponent(keyword)}`);
+                    }
                     addHistory(keyword);
                   }}
                   inputRef={searchInputRef}
@@ -435,7 +440,12 @@ export default function Navbar() {
                     setSearchInput(keyword);
                     setIsMobileSearchFocused(false);
                     setMobileSearchOpen(false);
-                    router.push(`/articles?search=${encodeURIComponent(keyword)}`);
+                    const tagSlug = extractTagSlugFromSearchInput(keyword);
+                    if (tagSlug) {
+                      router.push(buildTagHref(tagSlug));
+                    } else {
+                      router.push(`/articles?search=${encodeURIComponent(keyword)}`);
+                    }
                     addHistory(keyword);
                   }}
                   inputRef={mobileSearchInputRef}

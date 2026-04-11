@@ -1,7 +1,9 @@
 import * as React from 'react';
 import { useSearchStore } from '@/store/useSearchStore';
-import { History, X } from 'lucide-react';
+import { X, TrendingUp } from 'lucide-react';
 import { useDebounce } from '@/hooks/use-debounce';
+import { useQuery } from '@tanstack/react-query';
+import { tagsApi } from '@/lib/api';
 
 interface SearchDropdownProps {
   input: string;
@@ -18,10 +20,29 @@ export function SearchDropdown({
   onSelect,
   inputRef,
 }: SearchDropdownProps) {
-  const { history, removeHistory, clearHistory } = useSearchStore();
+  const { history, removeHistory } = useSearchStore();
   const debouncedInput = useDebounce(input, 300);
   const dropdownRef = React.useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = React.useState(-1);
+
+  // Fetch popular tags dynamically
+  const { data: popularTagsData } = useQuery({
+    queryKey: ['popular-tags-search'],
+    queryFn: async () => {
+      const response = await tagsApi.getPopular({ limit: 5 });
+      return response.data;
+    },
+    staleTime: 60 * 1000 * 5, // 5 mins
+  });
+
+  const popularSearches = React.useMemo(() => {
+    if (!popularTagsData) return [];
+    return popularTagsData.map((tag, index) => ({
+      rank: index + 1,
+      term: tag.name,
+      isTrending: index < 3,
+    }));
+  }, [popularTagsData]);
 
   // Filter history based on debounced input (if any)
   const filteredHistory = React.useMemo(() => {
@@ -46,7 +67,7 @@ export function SearchDropdown({
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside); 
   }, [isOpen, onClose, inputRef]);
 
   // Keyboard navigation
@@ -75,7 +96,7 @@ export function SearchDropdown({
     if (isOpen) {
       document.addEventListener('keydown', handleKeyDown);
     }
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);        
   }, [isOpen, activeIndex, filteredHistory, onSelect, onClose]);
 
   // Reset active index when input changes
@@ -88,60 +109,72 @@ export function SearchDropdown({
   return (
     <div
       ref={dropdownRef}
-      className="absolute left-0 top-full z-[100] mt-1 w-full overflow-hidden rounded-md border border-gray-200 bg-white shadow-lg fade-in"
+      className="absolute left-[-16px] sm:left-auto sm:right-[-16px] top-full z-[100] mt-2 w-[calc(100vw-32px)] sm:w-[450px] max-w-[100vw] overflow-hidden rounded-[24px] border border-gray-100 bg-white shadow-[0_4px_24px_rgba(0,0,0,0.12)] p-2 fade-in"
     >
-      <div className="flex items-center justify-between border-b px-4 py-2 text-xs font-semibold text-gray-500">
-        <span>History Pencarian</span>
-        {history.length > 0 && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              clearHistory();
-            }}
-            className="text-red-500 hover:text-red-700"
-          >
-            Clear All
-          </button>
-        )}
-      </div>
-
-      <div className="max-h-64 overflow-y-auto">
-        {filteredHistory.length === 0 ? (
-          <div className="px-4 py-3 text-sm text-gray-500 text-center">
-            {history.length === 0 ? 'Belum ada riwayat pencarian.' : 'Tidak ada hasil yang sesuai.'}
-          </div>
-        ) : (
-          <ul className="py-1">
-            {filteredHistory.map((item, index) => (
-              <li
-                key={item}
-                className={`flex cursor-pointer items-center justify-between px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 ${
-                  activeIndex === index ? 'bg-gray-100' : ''
-                }`}
-                onClick={() => onSelect(item)}
-              >
-                <div className="flex items-center gap-2 overflow-hidden">
-                  <History className="h-4 w-4 shrink-0 text-gray-400" />
-                  <span className="truncate">{item}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    removeHistory(item);
-                  }}
-                  className="p-1 text-gray-400 hover:text-red-500 rounded-full hover:bg-gray-200"
-                  aria-label="Remove history item"
+      <div className="p-2">
+        {/* Popular Searches */}
+        {popularSearches.length > 0 && (
+          <div className="mb-6">
+            <h3 className="mb-3 px-2 text-[14px] font-bold text-black flex items-center gap-1">
+              Yang sedang ramai dicari <span>🔥</span>
+            </h3>
+            <ul className="space-y-1">
+              {popularSearches.map((item) => (
+                <li
+                  key={item.rank}
+                  className="flex cursor-pointer items-center justify-between group rounded-[8px] hover:bg-gray-50 px-2 py-2"
+                    onClick={() => onSelect(item.term.startsWith('#') ? item.term : `#${item.term}`)}
                 >
-                  <X className="h-3 w-3" />
-                </button>
-              </li>
-            ))}
-          </ul>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-black text-[14px]">#{item.rank}</span>
+                    <span className="text-gray-600 text-[14px] group-hover:text-[#0644C0] transition-colors">{item.term}</span>
+                  </div>
+                  {item.isTrending && (
+                    <TrendingUp className="h-[18px] w-[18px] text-red-500" />
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
+
+        {/* Recent Searches */}
+        <div>
+          <h3 className="mb-2 px-2 text-[14px] font-bold text-black">
+            Terakhir yang dicari
+          </h3>
+          {filteredHistory.length === 0 ? (
+             <div className="px-2 py-2 text-sm text-gray-500">Belum ada riwayat pencarian.</div>
+          ) : (
+            <ul className="">
+              {filteredHistory.map((item, index) => (
+                <li
+                  key={item}
+                  className="flex cursor-pointer items-center justify-between py-2 hover:bg-gray-50 px-2 rounded-[8px]"
+                  onClick={() => onSelect(item)}
+                >
+                  <div className="flex items-center gap-2 overflow-hidden">
+                    <span className="truncate text-[14px] text-gray-700">{item}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      removeHistory(item);
+                    }}
+                    className="p-1 text-gray-400 hover:text-red-500 rounded-full hover:bg-gray-200"
+                    aria-label="Remove history item"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </div>
   );
 }
+

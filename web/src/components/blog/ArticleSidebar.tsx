@@ -171,7 +171,10 @@ export default function ArticleSidebar({
               setSearchInput={setSearchInput}
               isHashtagSearch={isHashtagSearch}
               onSelectKeyword={(keyword) => {
-                const href = buildArticlesHref({ search: keyword, category, sort, date });
+                const tagSlug = extractTagSlugFromSearchInput(keyword);
+                const href = tagSlug
+                  ? buildTagHref(tagSlug, { sort, date })
+                  : buildArticlesHref({ search: keyword, category, sort, date });
                 startTransition(() => {
                   router.push(href, { scroll: false });
                 });
