@@ -122,19 +122,19 @@ export default async function TagPostsPage({ params, searchParams }: TagPageProp
   const date = normalizeArticleDateParam(pickFirst(resolvedSearchParams.date));
   const page = parsePage(pickFirst(resolvedSearchParams.page));
   const limit = 9;
+  const [popularTags, tagPageAd] = await Promise.all([
+    getPopularTags(5).catch(() => []),
+    getPublicAdByPlacement('tag_page').catch(() => null),
+  ]);
 
   try {
-    const [response, popularTags, tagPageAd] = await Promise.all([
-      getArticlesByTag(routeSlug, {
-        page,
-        limit,
-        search,
-        sort,
-        date,
-      }),
-      getPopularTags(5),
-      getPublicAdByPlacement('tag_page').catch(() => null),
-    ]);
+    const response = await getArticlesByTag(routeSlug, {
+      page,
+      limit,
+      search,
+      sort,
+      date,
+    });
 
     const hasResult = response.data.length > 0;
 
@@ -252,16 +252,28 @@ export default async function TagPostsPage({ params, searchParams }: TagPageProp
     return (
       <div className="min-h-screen bg-[#f4f7fb] text-slate-800 dark:bg-neutral-950 dark:text-neutral-200">
         <Navbar />
-        <main className="py-16">
+        <main className="py-8 sm:py-10">
           <Container>
-              <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-neutral-950">
-              <h1 className="text-2xl text-slate-900 dark:text-neutral-200">Tag tidak ditemukan</h1>
-              <p className="mt-2 text-sm text-slate-600 dark:text-neutral-400">
-                Tag yang kamu akses belum tersedia atau sudah tidak aktif.
-              </p>
-              <Button asChild className="mt-4 rounded-full px-5">
-                <Link href="/articles">Kembali ke semua artikel</Link>
-              </Button>
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+              <div>
+                <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-neutral-950">
+                  <h1 className="text-2xl text-slate-900 dark:text-neutral-200">Tag tidak ditemukan</h1>
+                  <p className="mt-2 text-sm text-slate-600 dark:text-neutral-400">
+                    Tag yang kamu akses belum tersedia atau sudah tidak aktif.
+                  </p>
+                  <Button asChild className="mt-4 rounded-full px-5">
+                    <Link href="/articles">Kembali ke semua artikel</Link>
+                  </Button>
+                </div>
+            </div>
+
+              <TagPageSidebar
+                popularTags={popularTags}
+                currentTagSlug={routeSlug}
+                sort={sort}
+                date={date}
+                ad={tagPageAd}
+              />
             </div>
           </Container>
         </main>
