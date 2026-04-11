@@ -205,14 +205,6 @@ export default function AuthorPostsPage() {
     [items],
   );
 
-  const loadTagSuggestions = async () => {
-    const response = await profileApi.getMyPosts({
-      page: 1,
-      limit: TAG_SUGGESTIONS_FETCH_LIMIT,
-    });
-    setItems(response.data.data ?? []);
-  };
-
   useEffect(() => {
     if (isLoading) {
       return;
