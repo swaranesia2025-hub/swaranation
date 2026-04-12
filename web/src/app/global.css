@@ -606,6 +606,31 @@ summary svg {
   padding-left: 1.35rem;
 }
 
+.article-editor .ProseMirror ul,
+.article-content .ProseMirror ul {
+  list-style-type: disc;
+}
+
+.article-editor .ProseMirror ol,
+.article-content .ProseMirror ol {
+  list-style-type: decimal;
+}
+
+.article-editor .ProseMirror ul ul,
+.article-content .ProseMirror ul ul {
+  list-style-type: circle;
+}
+
+.article-editor .ProseMirror ol ol,
+.article-content .ProseMirror ol ol {
+  list-style-type: lower-alpha;
+}
+
+.article-editor .ProseMirror li,
+.article-content .ProseMirror li {
+  display: list-item;
+}
+
 .article-editor .ProseMirror blockquote,
 .article-content .ProseMirror blockquote {
   border-left: 4px solid #cbd5e1;
@@ -690,6 +715,39 @@ summary svg {
   font-size: 1.07rem;
 }
 
+.article-read-also {
+  border: 1px solid #f43f5e;
+  border-radius: 0.7rem;
+  margin: 1.2rem 0;
+  padding: 0.9rem 1rem;
+}
+
+.article-read-also-label {
+  color: #e11d48;
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-bottom: 0.42rem;
+}
+
+.article-read-also-link {
+  color: #0f172a;
+  display: block;
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1.45;
+  text-decoration: none;
+}
+
+.article-read-also-link:hover {
+  color: #0644c0;
+}
+
+.article-editor .article-read-also {
+  cursor: pointer;
+}
+
 .dark .article-editor .ProseMirror,
 .dark .article-content .ProseMirror {
   color: #f1f5f9;
@@ -726,6 +784,23 @@ summary svg {
 
 .dark .article-image-caption {
   color: #94a3b8;
+}
+
+.dark .article-read-also {
+  border-color: #fb7185;
+  background: rgba(251, 113, 133, 0.06);
+}
+
+.dark .article-read-also-label {
+  color: #fb7185;
+}
+
+.dark .article-read-also-link {
+  color: #e5e7eb;
+}
+
+.dark .article-read-also-link:hover {
+  color: #93c5fd;
 }
 
 @media (max-width: 768px) {

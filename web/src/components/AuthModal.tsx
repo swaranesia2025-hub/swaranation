@@ -138,13 +138,13 @@ export default function AuthModal() {
         </div>
 
         {/* Right Side Form */}
-        <div className="md:w-7/12 p-8 sm:p-10 relative flex flex-col justify-center bg-white md:rounded-l-none rounded-[2rem] w-full">
+        <div className="md:w-7/12 p-8 sm:p-10 relative flex flex-col justify-center bg-white md:rounded-l-none rounded-[2rem] w-full dark:bg-neutral-900">
           
           {/* Close Button */}
           <button
             type="button"
             onClick={closeAuthModal}
-            className="absolute top-6 right-6 p-2 bg-neutral-100 hover:bg-neutral-200 text-neutral-500 hover:text-neutral-900 rounded-full transition-colors z-50 focus:outline-none focus:ring-2 focus:ring-[#0644C0]/40"
+            className="absolute top-6 right-6 p-2 bg-neutral-100 hover:bg-neutral-200 text-neutral-500 hover:text-neutral-900 rounded-full transition-colors z-50 focus:outline-none focus:ring-2 focus:ring-[#0644C0]/40 dark:bg-white/10 dark:text-neutral-300 dark:hover:bg-white/20 dark:hover:text-white"
             aria-label="Tutup"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -166,16 +166,16 @@ export default function AuthModal() {
               />
             </div>
 
-            <DialogTitle className="text-3xl font-black text-neutral-900 tracking-tight">
+            <DialogTitle className="text-3xl font-black text-neutral-900 tracking-tight dark:text-white">
               {isLogin ? 'Masuk' : 'Daftar Akun'}
             </DialogTitle>
-            <DialogDescription className="text-neutral-500 font-medium">
+            <DialogDescription className="text-neutral-500 font-medium dark:text-neutral-400">
               {isLogin ? 'Senang melihatmu kembali. Silakan masuk ke akunmu.' : 'Daftar dan mulai bergabung di komunitas urgenZ hari ini.'}
             </DialogDescription>
           </DialogHeader>
 
           {error && (
-            <div className="mb-6 px-4 py-3.5 bg-red-50 border-l-4 border-red-500 rounded-r-xl text-red-700 text-sm font-bold flex items-center gap-3 shadow-sm">
+            <div className="mb-6 px-4 py-3.5 bg-red-50 border-l-4 border-red-500 rounded-r-xl text-red-700 text-sm font-bold flex items-center gap-3 shadow-sm dark:bg-rose-950/40 dark:border-rose-500 dark:text-rose-300">
               <svg className="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
               </svg>
@@ -186,7 +186,7 @@ export default function AuthModal() {
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-3.5">
             <div className="space-y-1">
-              <label className="block text-[11px] font-black text-neutral-500 uppercase tracking-widest pl-1">
+              <label className="block text-[11px] font-black text-neutral-500 uppercase tracking-widest pl-1 dark:text-neutral-400">
                 Email
               </label>
               <Input
@@ -196,13 +196,13 @@ export default function AuthModal() {
                 value={form.email}
                 onChange={handleChange}
                 placeholder="email@kamu.com"
-                className="w-full h-12 px-4 !bg-white dark:!bg-white border !border-neutral-300 hover:!border-neutral-400 rounded-xl !text-neutral-900 dark:!text-neutral-900 placeholder-neutral-400 focus-visible:ring-4 focus-visible:!ring-[#0644C0]/10 focus-visible:!border-[#0644C0] transition-all duration-300 font-medium text-sm shadow-sm"
+                className="w-full h-12 px-4 bg-white border border-neutral-300 hover:border-neutral-400 rounded-xl text-neutral-900 placeholder-neutral-400 focus-visible:ring-4 focus-visible:ring-[#0644C0]/10 focus-visible:border-[#0644C0] transition-all duration-300 font-medium text-sm shadow-sm dark:bg-neutral-950 dark:border-white/10 dark:text-neutral-100 dark:placeholder:text-neutral-500 dark:hover:border-white/20"
               />
             </div>
 
             {!isLogin && (
               <div className="space-y-1">
-                <label className="block text-[11px] font-black text-neutral-500 uppercase tracking-widest pl-1">
+                <label className="block text-[11px] font-black text-neutral-500 uppercase tracking-widest pl-1 dark:text-neutral-400">
                   Username
                 </label>
                 <Input
@@ -212,13 +212,13 @@ export default function AuthModal() {
                   value={form.username}
                   onChange={handleChange}
                   placeholder="username_kamu"
-                  className="w-full h-12 px-4 !bg-white dark:!bg-white border !border-neutral-300 hover:!border-neutral-400 rounded-xl !text-neutral-900 dark:!text-neutral-900 placeholder-neutral-400 focus-visible:ring-4 focus-visible:!ring-[#0644C0]/10 focus-visible:!border-[#0644C0] transition-all duration-300 font-medium text-sm shadow-sm"
+                  className="w-full h-12 px-4 bg-white border border-neutral-300 hover:border-neutral-400 rounded-xl text-neutral-900 placeholder-neutral-400 focus-visible:ring-4 focus-visible:ring-[#0644C0]/10 focus-visible:border-[#0644C0] transition-all duration-300 font-medium text-sm shadow-sm dark:bg-neutral-950 dark:border-white/10 dark:text-neutral-100 dark:placeholder:text-neutral-500 dark:hover:border-white/20"
                 />
               </div>
             )}
 
             <div className="space-y-1">
-              <label className="block text-[11px] font-black text-neutral-500 uppercase tracking-widest pl-1">
+              <label className="block text-[11px] font-black text-neutral-500 uppercase tracking-widest pl-1 dark:text-neutral-400">
                 Password
               </label>
               <div className="relative">
@@ -229,12 +229,12 @@ export default function AuthModal() {
                   value={form.password}
                   onChange={handleChange}
                   placeholder="••••••••"
-                  className="w-full h-12 px-4 !bg-white dark:!bg-white border !border-neutral-300 hover:!border-neutral-400 rounded-xl !text-neutral-900 dark:!text-neutral-900 placeholder-neutral-400 focus-visible:ring-4 focus-visible:!ring-[#0644C0]/10 focus-visible:!border-[#0644C0] transition-all duration-300 font-medium text-sm shadow-sm pr-12"
+                  className="w-full h-12 px-4 bg-white border border-neutral-300 hover:border-neutral-400 rounded-xl text-neutral-900 placeholder-neutral-400 focus-visible:ring-4 focus-visible:ring-[#0644C0]/10 focus-visible:border-[#0644C0] transition-all duration-300 font-medium text-sm shadow-sm pr-12 dark:bg-neutral-950 dark:border-white/10 dark:text-neutral-100 dark:placeholder:text-neutral-500 dark:hover:border-white/20"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-[#0644C0] transition-colors p-1"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-[#0644C0] transition-colors p-1 dark:text-neutral-500 dark:hover:text-blue-300"
                 >
                   {showPassword ? (
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -266,16 +266,16 @@ export default function AuthModal() {
           </form>
 
           <div className="mt-6 flex items-center">
-            <div className="flex-1 border-t border-neutral-200"></div>
-            <span className="px-4 text-[11px] uppercase font-black tracking-widest text-neutral-400 bg-white">Atau</span>
-            <div className="flex-1 border-t border-neutral-200"></div>
+            <div className="flex-1 border-t border-neutral-200 dark:border-white/10"></div>
+            <span className="px-4 text-[11px] uppercase font-black tracking-widest text-neutral-400 bg-white dark:bg-neutral-900 dark:text-neutral-500">Atau</span>
+            <div className="flex-1 border-t border-neutral-200 dark:border-white/10"></div>
           </div>
 
           <Button
             type="button"
             onClick={handleGoogleLogin}
             variant="outline"
-            className="w-full mt-5 h-12 bg-white dark:bg-white border-2 border-neutral-200 hover:border-neutral-300 hover:!bg-neutral-50 text-neutral-700 dark:text-neutral-700 font-bold text-sm rounded-xl transition-all flex items-center justify-center gap-3 shadow-sm"
+            className="w-full mt-5 h-12 bg-white border-2 border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 text-neutral-700 font-bold text-sm rounded-xl transition-all flex items-center justify-center gap-3 shadow-sm dark:bg-neutral-950 dark:border-white/10 dark:hover:border-white/20 dark:hover:bg-neutral-800 dark:text-neutral-200"
           >
             <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
@@ -286,7 +286,7 @@ export default function AuthModal() {
             Lanjut dengan Google
           </Button>
 
-          <div className="mt-6 text-center text-[13px] font-medium text-neutral-500">
+          <div className="mt-6 text-center text-[13px] font-medium text-neutral-500 dark:text-neutral-400">
             {isLogin ? "Belum punya akun? " : "Sudah punya akun? "}
             <button
               onClick={() => setAuthModalMode(isLogin ? 'register' : 'login')}

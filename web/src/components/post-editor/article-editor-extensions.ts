@@ -10,7 +10,18 @@ export const TabIndent = Extension.create({
   addKeyboardShortcuts() {
     return {
       Tab: () => {
+        if (this.editor.isActive('bulletList') || this.editor.isActive('orderedList')) {
+          return this.editor.chain().focus().sinkListItem('listItem').run();
+        }
+
         return this.editor.commands.insertContent('\u00A0\u00A0\u00A0\u00A0');
+      },
+      'Shift-Tab': () => {
+        if (this.editor.isActive('bulletList') || this.editor.isActive('orderedList')) {
+          return this.editor.chain().focus().liftListItem('listItem').run();
+        }
+
+        return true;
       },
     };
   },
@@ -25,6 +36,12 @@ type ArticleImageAttributes = {
   caption?: string;
   layout?: ArticleImageLayout;
   width?: string;
+};
+
+type ArticleReadAlsoAttributes = {
+  postId?: string | null;
+  slug: string;
+  title: string;
 };
 
 function normalizeImageLayout(layout: unknown): ArticleImageLayout {
@@ -148,6 +165,90 @@ export const ArticleImage = Node.create({
   },
 });
 
+function parseArticleReadAlsoElement(element: Element): ArticleReadAlsoAttributes | false {
+  const root = element as HTMLElement;
+  const link = root.querySelector('a[data-post-slug], a[href]') as HTMLAnchorElement | null;
+
+  if (!link) {
+    return false;
+  }
+
+  const dataSlug = link.getAttribute('data-post-slug')?.trim();
+  const href = link.getAttribute('href')?.trim() ?? '';
+  const slugFromHref = href.startsWith('/posts/') ? href.replace('/posts/', '').split('?')[0] : '';
+  const slug = (dataSlug || slugFromHref).trim();
+
+  if (!slug) {
+    return false;
+  }
+
+  const title = (link.textContent ?? '').trim();
+
+  if (!title) {
+    return false;
+  }
+
+  return {
+    postId: link.getAttribute('data-post-id'),
+    slug,
+    title,
+  };
+}
+
+export const ArticleReadAlso = Node.create({
+  name: 'articleReadAlso',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  draggable: true,
+
+  addAttributes() {
+    return {
+      postId: { default: null },
+      slug: { default: '' },
+      title: { default: '' },
+    };
+  },
+
+  parseHTML() {
+    return [
+      {
+        tag: 'div[data-type="article-read-also"]',
+        getAttrs: (element) => parseArticleReadAlsoElement(element),
+      },
+    ];
+  },
+
+  renderHTML({ node }) {
+    const attrs = node.attrs as ArticleReadAlsoAttributes;
+    const safeSlug = String(attrs.slug || '').trim();
+    const safeTitle = String(attrs.title || '').trim();
+
+    if (!safeSlug || !safeTitle) {
+      return ['div', { 'data-type': 'article-read-also', class: 'article-read-also' }];
+    }
+
+    return [
+      'div',
+      {
+        'data-type': 'article-read-also',
+        class: 'article-read-also',
+      },
+      ['span', { class: 'article-read-also-label' }, 'Baca juga:'],
+      [
+        'a',
+        {
+          href: `/posts/${safeSlug}`,
+          class: 'article-read-also-link',
+          'data-post-id': attrs.postId ?? undefined,
+          'data-post-slug': safeSlug,
+        },
+        safeTitle,
+      ],
+    ];
+  },
+});
+
 export const articleRenderExtensions = [
   StarterKit.configure({
     heading: {
@@ -158,11 +259,13 @@ export const articleRenderExtensions = [
     types: ['heading', 'paragraph'],
   }),
   ArticleImage,
+  ArticleReadAlso,
 ];
 
 export function createArticleEditorExtensions(placeholder: string) {
   return [
     ...articleRenderExtensions,
+    TabIndent,
     Placeholder.configure({
       placeholder,
       emptyEditorClass: 'is-editor-empty',

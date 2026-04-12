@@ -607,7 +607,7 @@ export default function AuthorPostsPage() {
 
   if (isLoading || loading || !isAuthenticated || !isAuthor) {
     return (
-      <div className="min-h-screen bg-[radial-gradient(circle_at_top,_#e6eefc_0%,_#f8fafc_42%,_#eef4fb_100%)] text-slate-900 dark:bg-neutral-950 dark:text-neutral-100">
+      <div className="min-h-screen bg-[radial-gradient(circle_at_top,_#e6eefc_0%,_#f8fafc_42%,_#eef4fb_100%)] text-slate-900 dark:bg-none dark:bg-neutral-950 dark:text-neutral-100">
         <Navbar />
         <main className="mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 lg:px-8">
           <div className="mb-8 space-y-3">
@@ -638,7 +638,7 @@ export default function AuthorPostsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top,_#e6eefc_0%,_#f8fafc_42%,_#eef4fb_100%)] text-slate-900 dark:bg-neutral-950 dark:text-neutral-100">
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top,_#e6eefc_0%,_#f8fafc_42%,_#eef4fb_100%)] text-slate-900 dark:bg-none dark:bg-neutral-950 dark:text-neutral-100">
       <Navbar />
 
       <main className="mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 lg:px-8">

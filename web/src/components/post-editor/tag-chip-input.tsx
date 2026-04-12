@@ -94,7 +94,7 @@ export function TagChipInput({
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-2 dark:border-white/10 dark:bg-neutral-950">
         {value.map((tag) => (
           <Badge
             key={tag}
@@ -130,7 +130,7 @@ export function TagChipInput({
       </div>
 
       {isFocused && filteredSuggestions.length > 0 ? (
-        <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2">
+        <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-white/10 dark:bg-neutral-900/70">
           {filteredSuggestions.map((suggestion) => (
             <Button
               key={suggestion}
@@ -139,7 +139,7 @@ export function TagChipInput({
               size="sm"
               onClick={() => addTag(suggestion)}
               disabled={disabled}
-              className="rounded-full bg-white"
+              className="rounded-full bg-white dark:border-white/10 dark:bg-neutral-900 dark:text-neutral-200"
             >
               #{suggestion}
             </Button>
@@ -147,7 +147,7 @@ export function TagChipInput({
         </div>
       ) : null}
 
-      <p className="text-xs text-slate-500">Pilih dari saran tag atau buat tag baru. Maksimal {maxTags} tag.</p>
+      <p className="text-xs text-slate-500 dark:text-neutral-400">Pilih dari saran tag atau buat tag baru. Maksimal {maxTags} tag.</p>
     </div>
   );
 }
